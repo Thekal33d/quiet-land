@@ -234,6 +234,8 @@ the raid chance, `--skip <seconds>` for the grace before skipping a person (`-1`
 the ending to players, and `--once` to play what is pending and exit. The key in `PRIVATE_KEY` must be the
 contract's bot operator.
 
+To keep it running on a server, use the systemd service in [`secret-empires/ops/`](secret-empires/ops/README.md).
+
 ### Web app
 
 ```bash

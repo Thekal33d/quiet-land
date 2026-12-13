@@ -198,7 +198,7 @@ async function operatorSigner(hre: HardhatRuntimeEnvironment, operator: string):
   if (!signer) {
     throw new Error(
       `The contract's bot operator ${operator} is not one of this network's accounts. ` +
-        `Set the PRIVATE_KEY Hardhat var to the operator's key (npx hardhat vars set PRIVATE_KEY).`,
+        `Set the PRIVATE_KEY Hardhat var to the operator's key (npx hardhat vars set PRIVATE_KEY, or the HARDHAT_VAR_PRIVATE_KEY environment variable).`,
     );
   }
   return signer;
