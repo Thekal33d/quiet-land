@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f8f4e8" />
+    <title>Secret Empires · Quiet Land</title>
+    <meta
+      name="description"
+      content="Play a coastal board game of secret deeds and public moves. Outguess three rivals and reveal your empire after six rounds."
+    />
+    <link rel="icon" href="/art/quiet-land.svg" />
+    <link rel="preload" as="image" href="/art/harbor.webp" />
+  </head>
+  <body>
+    <main id="home" aria-labelledby="cover-title">
+      <img class="title-art" src="/art/harbor.webp" alt="" fetchpriority="high" />
+      <div class="title-shade"></div>
+      <header class="title-top">
+        <span class="imprint"><img src="/art/quiet-land.svg" alt="" /> Quiet Land</span
+        ><button class="icon-control" data-sound aria-label="Sound off"></button>
+      </header>
+      <section class="title-lobby">
+        <h1 id="cover-title"><img src="/art/secret-empires-mark.webp" alt="Secret Empires" fetchpriority="high" /></h1>
+        <p class="title-premise">Buy deeds in secret. Unmask your rivals.</p>
+        <nav class="start-menu" aria-label="Game modes and rules">
+          <button id="practice" class="launch-game">
+            <i data-icon="play"></i><span>Play solo</span>
+          </button>
+          <div class="menu-pair">
+            <button id="toChain"><i data-icon="users"></i>Online table</button>
+            <button id="leave-table" hidden><i data-icon="home"></i>Leave table</button>
+            <button data-rules><i data-icon="book"></i>How to play</button>
+          </div>
+        </nav>
+        <button class="tutorial-launch" id="start-tutorial"><i data-icon="compass"></i>Play tutorial</button>
+        <p class="game-format">4 players <i></i> 6 rounds <i></i> 16 town spaces</p>
+      </section>
+    </main>
+    <main id="table" aria-label="Secret Empires match" hidden>
+      <section id="board" aria-label="Quiet Land Harbor">
+        <div id="stage"></div>
+        <div id="tags"></div>
+        <div id="board-message" role="status">Opening the harbor…</div>
+        <button id="retry-harbor" hidden>Retry 3D</button>
+      </section>
+      <header class="game-hud">
+        <div class="place">
+          <img src="/art/quiet-land.svg" alt="" />
+          <div>
+            <div class="round-line"><span id="table-mode">Practice</span><i></i>Round <b id="rnd">1</b> / 6</div>
+            <h1>Quiet Land Harbor</h1>
+          </div>
+        </div>
+        <section id="seats" aria-label="Turn order"></section>
+        <div class="hud-actions">
+          <div class="purse" title="Your available coins"><i class="piece coin-pouch" aria-hidden="true"></i><b id="balance">1,000</b></div>
+          <button id="show-menu" class="icon-control" aria-label="Game menu" title="Game menu (Esc)">
+            <i data-icon="menu"></i>
+          </button>
+        </div>
+      </header>
+      <div class="scene-tools">
+        <button id="show-ledger" class="icon-control" aria-label="Open harbor ledger" title="Harbor ledger">
+          <i data-icon="book"></i>
+        </button>
+        <button
+          id="show-camera"
+          class="icon-control"
+          aria-label="Camera controls"
+          aria-expanded="false"
+          aria-controls="camera-controls"
+          title="Camera controls"
+        >
+          <i data-icon="compass"></i>
+        </button>
+        <div id="camera-controls" aria-label="Harbor camera" role="group" hidden>
+          <button id="camera-left" aria-label="Rotate left">↶</button
+          ><button id="camera-right" aria-label="Rotate right">↷</button> <button id="camera-out" aria-label="Zoom out">−</button
+          ><button id="camera-in" aria-label="Zoom in">+</button>
+          <button id="camera-home" aria-label="Recenter camera">⌖</button>
+        </div>
+      </div>
+      <div id="arrival" aria-hidden="true"></div>
+      <section id="panel" aria-live="polite" tabindex="-1"></section>
+    </main>
+    <dialog id="game-menu" class="game-dialog" aria-labelledby="menu-title">
+      <div class="book-top">
+        <span class="kicker">Secret Empires</span><button data-dismiss aria-label="Close game menu"><i data-icon="x"></i></button>
+      </div>
+      <h2 id="menu-title"><i class="piece compass" aria-hidden="true"></i>Game menu</h2>
+      <button class="go" id="resume-menu"><i data-icon="play"></i>Return to harbor</button>
+      <div class="menu-options">
+        <button id="menu-ledger"><i data-icon="book"></i>Harbor ledger</button
+        ><button data-rules><i data-icon="map"></i>Rulebook</button><button data-sound></button
+        ><button id="fullscreen"><i data-icon="expand"></i><span>Full screen</span></button
+        ><button id="room"><i data-icon="home"></i>Game room</button>
+      </div>
+    </dialog>
+    <dialog id="ledger" class="folio" aria-labelledby="ledger-title">
+      <div class="folio-spread">
+        <header class="ledger-cover">
+          <p class="folio-imprint">Quiet Land · Port Authority</p>
+          <h2 id="ledger-title">Harbor ledger</h2>
+          <img class="ledger-map" src="/art/island.webp" alt="Painted map of the harbor" />
+          <div class="accounts"><span><i class="piece coin-pouch" aria-hidden="true"></i><b id="ledger-coins"></b><small>Your coins</small></span>
+            <span><i class="piece wax" aria-hidden="true"></i><b id="ledger-deeds"></b><small>Your deeds</small></span></div>
+        </header>
+        <section class="folio-paper">
+          <div class="folio-tools"><span id="ledger-round" class="folio-imprint"></span><button class="folio-close" data-dismiss aria-label="Close harbor ledger"><i data-icon="x"></i></button></div>
+          <nav class="folio-index" aria-label="Ledger sections">
+            <button data-leaf="register" aria-pressed="true">Register</button><button data-leaf="receipts" aria-pressed="false">Receipts</button><button data-leaf="journal" aria-pressed="false">Journal</button>
+          </nav>
+          <section id="leaf-register" class="ledger-leaf"><h3>Property register</h3>
+            <div id="board-caption" aria-live="polite"></div>
+            <div class="ledger-actions"><button id="inspect-plot" aria-label="Property register" aria-haspopup="dialog" aria-controls="deed-atlas"><i data-icon="book"></i>Browse deeds</button>
+            <button id="locate-plot"><i data-icon="compass"></i>Locate in harbor</button></div>
+          </section>
+          <section id="leaf-receipts" class="ledger-leaf" hidden><h3>Your private receipts</h3><div id="lesson-complete" hidden><i class="piece wax" aria-hidden="true"></i><div><strong>Guided turn complete</strong><p></p><button id="lesson-return">Return to play</button></div></div><div class="receipt" hidden></div>
+            <ol id="receipt-history"></ol><p class="folio-empty" id="receipt-empty">Your first receipt arrives when you land. Only you can read it.</p>
+          </section>
+          <section id="leaf-journal" class="ledger-leaf" hidden><h3>Table journal</h3><div id="feed"></div></section>
+        </section>
+      </div>
+    </dialog>
+    <dialog id="deed-atlas" aria-labelledby="atlas-title">
+      <header class="atlas-top"><div><span class="eyebrow">Quiet Land Harbor</span><h2 id="atlas-title">Property register</h2></div>
+        <button class="icon-control" data-dismiss aria-label="Close property cards"><i data-icon="x"></i></button>
+      </header>
+      <div class="atlas-cards"></div>
+    </dialog>
+    <div id="toasts" role="status"></div>
+    <div id="flash" aria-live="polite"><div></div></div>
+    <dialog id="book" class="folio" aria-labelledby="rulebook-name">
+      <div class="folio-spread">
+        <header class="guide-cover">
+          <img id="guide-plate" src="/art/walk.webp" alt="" />
+          <div class="guide-inscription"><p class="folio-imprint">Quiet Land</p><h2 id="rulebook-name">The rulebook</h2></div>
+        </header>
+        <section class="folio-paper">
+          <div class="folio-tools"><span class="folio-imprint">Player’s handbook</span><button class="folio-close" id="close-book" aria-label="Close rulebook"><i data-icon="x"></i></button></div>
+          <nav id="chapter-index" class="folio-index" aria-label="Rulebook chapters"></nav>
+          <div id="book-page" aria-live="polite"></div>
+          <button id="replay-guide" class="guide-practice"><i data-icon="play"></i>Play the interactive tutorial</button>
+          <footer class="folio-pagination"><button id="prev-page">Previous</button><span id="page-count"></span><button id="next-page">Next</button></footer>
+        </section>
+      </div>
+    </dialog>
+    <dialog id="leave-dialog" aria-labelledby="leave-title">
+      <h2 id="leave-title">Leave the table?</h2>
+      <p id="leave-note"></p>
+      <form method="dialog">
+        <button class="go">Stay here</button><button type="button" class="go ghost" id="exit-table">Leave table</button>
+      </form>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

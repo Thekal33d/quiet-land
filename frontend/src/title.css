@@ -1,0 +1,195 @@
+@font-face {
+  font-family: Cinzel;
+  src: url('/fonts/cinzel-700-latin.woff') format('woff');
+  font-weight: 700;
+  font-display: swap;
+}
+
+#home {
+  --frame: clamp(9px, 1.3vmin, 18px);
+  --lettering: Cinzel, Georgia, serif;
+  color: #fff0cf;
+  background: #193c36;
+}
+.title-art, .title-shade, #home::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.title-art {
+  object-fit: cover;
+  object-position: 60% 53%;
+  z-index: -2;
+  animation: title-landfall 12s cubic-bezier(.16,.7,.2,1) both;
+}
+@keyframes title-landfall {
+  from { transform: scale(1.045); }
+  to { transform: scale(1); }
+}
+.title-shade {
+  z-index: -1;
+  background: radial-gradient(ellipse 44% 74% at 31% 54%, #102c28af 3%, #13352b6e 68%, transparent 100%),
+    linear-gradient(90deg, #122c2b68, transparent 75%),
+    linear-gradient(0deg, #0c252c99, transparent 16%, transparent 89%, #122d314a);
+}
+#home::after {
+  content: '';
+  inset: var(--frame);
+  width: auto;
+  height: auto;
+  border: 1px solid #ecd09865;
+  box-shadow: 0 0 0 3px #112e2e36, inset 0 0 0 2px #112e2e36;
+}
+.title-top {
+  position: absolute;
+  top: max(calc(var(--frame) + 12px), env(safe-area-inset-top));
+  left: max(calc(var(--frame) + 18px), env(safe-area-inset-left));
+  right: max(calc(var(--frame) + 18px), env(safe-area-inset-right));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.imprint {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #f4dfb5;
+  text-shadow: 0 2px 4px #193b32;
+  font: 700 clamp(13px, 1.1vw, 17px) var(--lettering);
+  letter-spacing: .06em;
+}
+.imprint img { width: 28px; height: 28px; }
+.title-lobby {
+  position: absolute;
+  inset: 9% auto 5% 4%;
+  width: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+#cover-title { width: 100%; line-height: 0; }
+#cover-title img {
+  display: block;
+  width: 100%;
+  height: clamp(130px, 37dvh, 450px);
+  object-fit: contain;
+  filter: drop-shadow(0 5px 3px #10272288);
+}
+.title-premise {
+  margin: clamp(6px, 1.2vh, 17px) 0 clamp(19px, 3.5vh, 44px);
+  color: #fff1d1;
+  font: italic clamp(16px, 1.55vw, 23px)/1.25 var(--serif);
+  text-shadow: 0 2px 4px #10251d;
+}
+.start-menu { width: min(82%, 380px); }
+.launch-game, .menu-pair button {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffe8ae;
+  font: 700 15px/1.15 var(--lettering);
+  transition: transform 150ms ease-out;
+  --cut: 10px;
+}
+.launch-game::before, .launch-game::after, .menu-pair button::before, .menu-pair button::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  clip-path: polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut));
+}
+.launch-game::before, .menu-pair button::before {
+  background: linear-gradient(160deg,#ffe0a0,#98733a 38%,#f6ca79 65%,#867245);
+}
+.launch-game::after {
+  inset: 3px;
+  background: linear-gradient(105deg, transparent 3%, #fbcc9040 23%, transparent 47%),
+    linear-gradient(#aa4830 0%, #983a23 45%, #85311f 48%, #72291d);
+  box-shadow: inset 0 0 0 2px #71351d, inset 0 0 0 3px #d6864c;
+}
+.launch-game {
+  min-height: clamp(53px, 7.2vh, 78px);
+  width: 100%;
+  padding: 8px 46px;
+  gap: 14px;
+  font-size: clamp(23px, 2.3vw, 34px);
+  letter-spacing: .045em;
+  text-shadow: 0 2px 1px #592418;
+  filter: drop-shadow(0 4px 0 #502b1e) drop-shadow(0 6px 5px #102d2b88);
+}
+.launch-game i {
+  width: 31px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #5d3321;
+  border: 2px solid #f1c77d;
+  background: linear-gradient(130deg,#ffe8af,#ca9549);
+  box-shadow: inset 0 0 0 2px #a97e47, 0 2px 2px #52251d;
+}
+.launch-game i svg { width: 14px; height: 14px; margin-left: 2px; }
+.menu-pair { display: flex; gap: 8px; margin-top: 12px; }
+.menu-pair button {
+  --cut: 6px;
+  flex: 1;
+  min-height: 46px;
+  gap: 8px;
+  padding: 6px;
+  color: #fff0cb;
+  filter: drop-shadow(0 2px 1px #10272399);
+}
+.menu-pair button::after {
+  inset: 1px;
+  background: linear-gradient(#32594d,#163e36);
+  box-shadow: inset 0 0 0 3px #25493d, inset 0 0 0 4px #8f936458;
+}
+.menu-pair svg { color: #efc47b; width: 17px; height: 17px; }
+@media (hover:hover) {
+  .start-menu button:hover { transform: translateY(-2px); filter: brightness(1.12) drop-shadow(0 4px 4px #192e2266); }
+}
+.start-menu button:active { transform: translateY(2px); }
+.game-format {
+  margin-top: clamp(17px, 2.4vh, 30px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  color: #ffe2ad;
+  text-shadow: 0 1px 3px #112e24, 0 1px 6px #142f24;
+  font: 700 10px/1.4 var(--sans);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.game-format i { width: 4px; height: 4px; transform: rotate(45deg); background: #edc982; }
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .title-art { object-position: 69% center; }
+  .title-shade { background: linear-gradient(0deg,#0a302cf5 0%,#0e3933dc 26%,#143d3570 53%,transparent 77%); }
+  .title-lobby { inset: auto 6% max(7dvh, calc(env(safe-area-inset-bottom) + 19px)); width: auto; }
+  #cover-title img { height: clamp(130px, 27dvh, 270px); }
+  .title-premise { margin: 8px 0 22px; }
+  .start-menu { width: min(100%, 340px); }
+  .game-format { font-size: 9px; }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .title-lobby { inset: 9% auto 3% 5%; width: 53%; }
+  #cover-title img { height: 34dvh; }
+  .title-premise { margin: 2px 0 10px; font-size: 15px; }
+  .start-menu { width: min(88%, 300px); }
+  .launch-game { min-height: 44px; font-size: 22px; }
+  .menu-pair { margin-top: 7px; }
+  .menu-pair button { min-height: 38px; font-size: 12px; }
+  .game-format { margin-top: 9px; font-size: 8px; }
+  .title-top { top: calc(var(--frame) + 5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-art { animation: none; }
+  .start-menu button { transition: none; }
+}

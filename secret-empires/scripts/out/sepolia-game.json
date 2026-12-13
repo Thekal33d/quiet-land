@@ -1,0 +1,306 @@
+{
+  "contract": "0x1eddDf3Ca46b7BeD10aDE9a2ae314157b6f59Fe4",
+  "txs": [
+    {
+      "label": "createGame",
+      "hash": "0xf7934b85a2ee0321757ca5c689024b6abdbbcd73f658fdab871c0274172665e2",
+      "gas": "459809",
+      "ms": 4331,
+      "hcu": 0,
+      "depth": 0
+    },
+    {
+      "label": "fillWithBots",
+      "hash": "0xba198b1b8d67505292b900ce262da598cd7827e46c301bc7b3205ebcc05625ed",
+      "gas": "7469266",
+      "ms": 26649,
+      "hcu": 160,
+      "depth": 32
+    },
+    {
+      "label": "takeTurn seat 0 round 1 (steps 2)",
+      "hash": "0x1977a7619d247a6f2ce378f608c8bd0b3eeb864f6749765579e3549e15796f20",
+      "gas": "4791815",
+      "ms": 15415,
+      "hcu": 6010416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 1 round 1",
+      "hash": "0x519c984755b5dfb892959a96b251c98b2c361ba517ded3aa6d949a8ad53591e1",
+      "gas": "4109278",
+      "ms": 25885,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 2 round 1",
+      "hash": "0x6da81a0f1ffa8541a25cd7c87b46ef57d1a52cc804a6084af2ccb0c53e1aa2ac",
+      "gas": "4109282",
+      "ms": 9404,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 3 round 1",
+      "hash": "0x8a707c4fe556c2a166ec42135e66c2b2bd001113238ad0af1760ae1aae93b7b9",
+      "gas": "4109282",
+      "ms": 13283,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "takeTurn seat 0 round 2 (steps 3)",
+      "hash": "0x43625608a9449a41998a1f1f5b8d4c4fe04cf66fac6bf880b75fa2d1b9f0d438",
+      "gas": "4615967",
+      "ms": 12337,
+      "hcu": 6010416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 1 round 2",
+      "hash": "0x808e2b7a97dd14ae713dce6664b5320984eb1ede0b2e8b5e564e18eb76197a5c",
+      "gas": "4109282",
+      "ms": 9137,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 2 round 2",
+      "hash": "0xbf30453c5ba54fd8c9e00d554ab8c3917edad04464e40191635947d60c1dce3d",
+      "gas": "4109282",
+      "ms": 10531,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 3 round 2",
+      "hash": "0x5be95b4e386cd9fc7ce7afbc9946e779d8d6bc4a48ab03f936c465e7487e7709",
+      "gas": "4109282",
+      "ms": 11854,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "raid plot 2 accuse seat 1",
+      "hash": "0xcd41c5f1c353efacda3aac844f274d067314e7e0b1492dc264f14612a95aa067",
+      "gas": "1827222",
+      "ms": 8988,
+      "hcu": 1775064,
+      "depth": 679000
+    },
+    {
+      "label": "takeTurn seat 0 round 3 (steps 1)",
+      "hash": "0x9bed9e28ccc3ecb306d7c99181411fd906eae551c85e7b7867b8b37a3a998df9",
+      "gas": "4612351",
+      "ms": 26907,
+      "hcu": 6010416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 1 round 3",
+      "hash": "0x9cfbeff22986dd6b365b280416642e92c8bd4f50a14d6508aca370b93204be45",
+      "gas": "4109282",
+      "ms": 5887,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 2 round 3",
+      "hash": "0x3cf9b42c60eada87bac40194a0bd2f899b89bff37ace9bcc4a24b14ae08e02da",
+      "gas": "4109282",
+      "ms": 13725,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 3 round 3",
+      "hash": "0x5b7feec5832f66297074216cde51adb67f042734704928a4f1eefa317f9f2826",
+      "gas": "4109282",
+      "ms": 11058,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "takeTurn seat 0 round 4 (steps 3)",
+      "hash": "0xe53c288844073d4d2241011d67be4d8d7167cf280b6d84998d5175ad463583b2",
+      "gas": "4617979",
+      "ms": 11276,
+      "hcu": 6010416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 1 round 4",
+      "hash": "0x63b20e33cbcb0189ce6998288b8a84a719bf5c7620b9edc268e98c893db87e13",
+      "gas": "4109278",
+      "ms": 9785,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 2 round 4",
+      "hash": "0x3426466df8aa56dc9903d4f2d84785d192955122ce9693cb0c06b99b214ebbc1",
+      "gas": "4109282",
+      "ms": 11762,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 3 round 4",
+      "hash": "0xe46aa50a50adf0e0d333a545c308b3ea915712e239fa96e45ca4a74dc3b38caa",
+      "gas": "4109282",
+      "ms": 9340,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "takeTurn seat 0 round 5 (steps 2)",
+      "hash": "0xab2ed806f355b11feee288db0e193551b16a984aeaa2aa01520ad5995b9de105",
+      "gas": "4613979",
+      "ms": 23372,
+      "hcu": 6010416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 1 round 5",
+      "hash": "0x568b28c286cd83cbe95024e4745bf34f61716ad8e0ba16ce50d649a383bc5f20",
+      "gas": "4109282",
+      "ms": 9860,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 2 round 5",
+      "hash": "0x7b84ca6f5ae97dba7e9239989656743be839e971ad25684cc0b2ced9598fbb46",
+      "gas": "4109282",
+      "ms": 10203,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "botTurn seat 3 round 5",
+      "hash": "0xec98c978f927a3ad7644af2ab9ddaf2898874a89080efef39c49ec88e9f46682",
+      "gas": "4109282",
+      "ms": 10627,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "takeTurn seat 0 round 6 (steps 3)",
+      "hash": "0x19b004f991743ec85513de0afd2f0cdaf6730a3a038c8d788d9dafa165813156",
+      "gas": "4309078",
+      "ms": 15001,
+      "hcu": 5377352,
+      "depth": 1590000
+    },
+    {
+      "label": "botTurn seat 1 round 6",
+      "hash": "0xcfecadb51d4d91ac21ce312528abab6a52e0667ab88178bf56052cbf9acefabc",
+      "gas": "3800378",
+      "ms": 13935,
+      "hcu": 5400352,
+      "depth": 1590000
+    },
+    {
+      "label": "botTurn seat 2 round 6",
+      "hash": "0x27c7ed81bb56398a7c71978af488d1d36cf019da7634412e0da67e12df5d4fd0",
+      "gas": "3800382",
+      "ms": 10562,
+      "hcu": 5400352,
+      "depth": 1590000
+    },
+    {
+      "label": "botTurn seat 3 round 6",
+      "hash": "0x725f4d2541aafd09ed0f7c516b851bed936315dca32ccb9c2b85d4220f48f420",
+      "gas": "4120298",
+      "ms": 23210,
+      "hcu": 6033416,
+      "depth": 1752000
+    },
+    {
+      "label": "computeScore seat 0",
+      "hash": "0x0331a07fcc897ffa1a613361f03d162b5bdfe6c9413cb31bc94b523e8898ba86",
+      "gas": "1496642",
+      "ms": 9718,
+      "hcu": 6075032,
+      "depth": 836000
+    },
+    {
+      "label": "computeScore seat 1",
+      "hash": "0x378c98d437a56300529f931fdcd166daeb3657f2805677aeca54d58bce0d6624",
+      "gas": "1398734",
+      "ms": 11176,
+      "hcu": 6075032,
+      "depth": 836000
+    },
+    {
+      "label": "computeScore seat 2",
+      "hash": "0x6c0207be2fb7b476c64023003d95773e8e082b7d5acfa35796a5d08dabc059b5",
+      "gas": "1398738",
+      "ms": 12737,
+      "hcu": 6075032,
+      "depth": 836000
+    },
+    {
+      "label": "computeScore seat 3",
+      "hash": "0xb17c3515cfc81a550b87a1914a5b0e8a9b203066eeb1b6cda324f068dc8fe3e2",
+      "gas": "1398734",
+      "ms": 7644,
+      "hcu": 6075032,
+      "depth": 836000
+    },
+    {
+      "label": "reveal",
+      "hash": "0x6c5f9944ba75567ebe8d4cb40eea75ae54ab6358765e40f25798a0a6b1508616",
+      "gas": "2464696",
+      "ms": 11833,
+      "hcu": 0,
+      "depth": 0
+    },
+    {
+      "label": "finalize",
+      "hash": "0x6fc9069aa3b7960fad3feabca286842381de15ae1e708bc2b3d7b5fe51c7d3a1",
+      "gas": "684024",
+      "ms": 7831,
+      "hcu": 0,
+      "depth": 0
+    }
+  ],
+  "notes": {
+    "raid": {
+      "plot": 2,
+      "accused": 1,
+      "hit": false,
+      "publicDecryptMs": 4145
+    },
+    "revealPublicDecryptMs": 12944,
+    "final": {
+      "winner": 1,
+      "scores": [
+        "950",
+        "1370",
+        "1040",
+        "840"
+      ],
+      "owners": [
+        0,
+        0,
+        0,
+        1,
+        2,
+        2,
+        0,
+        3,
+        2,
+        4,
+        4,
+        0,
+        2,
+        2,
+        0,
+        3
+      ]
+    }
+  },
+  "gameId": "1"
+}

@@ -1,0 +1,7 @@
+export const CONTRACT = (import.meta.env.VITE_CONTRACT_ADDRESS as string | undefined) ?? '';
+export const CHAIN_ID = Number(import.meta.env.VITE_CHAIN_ID ?? 11155111);
+/** Hardhat's chain id. On it, the page uses Zama's mock FHE served by the local Hardhat node. */
+export const LOCAL_CHAIN_ID = 31337;
+export const RPC_URL = (import.meta.env.VITE_RPC_URL as string | undefined) ?? 'http://127.0.0.1:8545';
+
+export const chainReady = () => Boolean(CONTRACT && window.ethereum);

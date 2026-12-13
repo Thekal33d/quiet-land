@@ -1,0 +1,23 @@
+{
+  "name": "quiet-land-launch-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "node scripts/render-chunks.mjs",
+    "score": "node scripts/gen-score.mjs",
+    "still": "remotion still LaunchTrailer out/still.png"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.549",
+    "@remotion/media": "^4.0.549",
+    "@remotion/transitions": "^4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549"
+  }
+}

@@ -1,0 +1,86 @@
+.tutorial-launch {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; margin-top: 7px; padding: 3px 12px;
+  color: #fff1c9; background: #123b32da; border: 1px solid #ad955f; border-radius: 20px;
+  font: 700 12px Cinzel,Georgia,serif;
+}
+.tutorial-launch svg { width: 16px; height: 16px; color: #ffd88c; }
+#panel .lesson {
+  position: relative;
+  display: flex; align-items: center; justify-content: start;
+  gap: 12px; width: max-content; max-width: min(620px,98%); margin: 0 auto;
+  padding: 10px 15px 11px 12px;
+  background: linear-gradient(100deg,#ffedc2,#ebd4a7);
+  color: #354034; border: 1px solid #aa8551; border-radius: 6px;
+  box-shadow: inset 0 0 0 3px #edd5a7,inset 0 0 0 4px #bb9e6d,0 4px 10px #192d2355;
+}
+.lesson > .piece { width: 38px; }
+.lesson-copy { min-width: 0; }
+.lesson-copy small { display: block; font: 700 9px/1.3 var(--sans); text-transform: uppercase; letter-spacing: .12em; color: #855038; }
+.lesson-copy strong { display: block; font: 21px/1.15 var(--serif); }
+.lesson-copy p { font: 13px/1.3 var(--sans); }
+.lesson-actions { margin-left: auto; display: grid; justify-items: center; flex: none; }
+#panel .lesson-actions button { color: #fff2c5; background: #2a483b; border: 1px solid #977a4e; border-radius: 3px; padding: 6px 9px; font: 700 12px var(--sans); text-decoration: none; }
+#panel .lesson-actions #skip-guide { background: transparent; border: 0; color: #705035; font: 700 10px var(--sans); text-decoration: underline; }
+#panel [data-guided="true"], .tag[data-tutorial-target] { outline: 2px solid #f3c055; outline-offset: 1px; }
+.tag[data-tutorial-target] { z-index: 3; }
+.deed-in-flight {
+  width: 59px; height: 75px; position: absolute; margin: -75px 0 0 -29px;
+  pointer-events: none; z-index: 5; display: grid; place-items: center; transform-origin: center bottom;
+  background: #f3e0b5; border: 3px double #977947; border-radius: 4px; box-shadow: 0 3px 9px #16332b7a;
+}
+.deed-in-flight .plot-art { width: 51px; }
+.deed-in-flight .wax { width: 20px; position: absolute; right: -3px; bottom: -4px; }
+#lesson-complete {
+  display: flex; align-items: center; gap: 11px; padding: 9px 12px; margin: 0 0 13px;
+  border-block: 1px solid #b89a68; background: #e3d1a966;
+}
+#lesson-complete .wax { width: 41px; }
+#lesson-complete strong { font: 700 16px Cinzel,serif; }
+#lesson-complete p { margin: 4px 0; font-size: 13px; }
+#lesson-return { min-height: 31px; color: #335744; font-weight: 700; text-decoration: underline; }
+@media (prefers-reduced-motion:no-preference) {
+  .folio[open] .folio-spread { animation: open-volume .24s cubic-bezier(.19,.75,.2,1) both; }
+  #book-page > h3, #book-page > p, #book-page .guide-example { animation: leaf-ink .23s ease-out both; }
+  .result-head .trophy { animation: award-ship .6s cubic-bezier(.18,.74,.25,1) both; }
+  #lesson-complete:not([hidden]) .wax { animation: award-ship .42s ease-out both; }
+  .lesson-copy strong { animation: leaf-ink .2s ease-out; }
+  @keyframes open-volume { from { opacity:.15; transform: perspective(900px) rotateX(4deg) translateY(10px); } }
+  @keyframes leaf-ink { from { opacity:.2; transform:translateX(6px); } }
+  @keyframes award-ship { from { opacity:.2; transform: translateY(-12px) rotate(-7deg) scale(1.13); } }
+}
+@media(max-width:650px),(max-height:520px) {
+  #panel .lesson { padding: 6px 8px; gap: 6px; }
+  .lesson > .piece { width: 25px; }
+  .lesson-copy strong { font-size: 16px; }
+  .lesson-copy p { font-size: 11px; }
+  .lesson-copy small { font-size: 8px; }
+  .lesson-actions { gap: 1px; }
+  #panel .lesson-actions button { padding: 4px 5px; font-size: 10px; }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  .tutorial-launch { min-height: 25px; margin-top: 4px; }
+  .title-lobby { inset-block: 6% 2%; }
+  #cover-title img { height: 28dvh; }
+}
+#panel .lesson-actions #lesson-walk {
+  color: #59452d;
+  background: transparent;
+  border-color: #ae946e;
+}
+#panel .route-pass[data-guided="true"]::before,
+#panel .hand-card[data-guided="true"]::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: -2px;
+  width: 21px;
+  height: 24px;
+  background: center / contain no-repeat url('/art/piece-compass.webp');
+  filter: drop-shadow(0 1px 1px #422f1f);
+  pointer-events: none;
+  z-index: 1;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .tag[data-tutorial-target]::after { animation: guide-beacon 1.05s ease-out 3; transform-origin: top center; }
+  @keyframes guide-beacon { 45% { transform: scale(2,1.5); background: #ffe39a; } }
+}

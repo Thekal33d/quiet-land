@@ -1,0 +1,190 @@
+/* Brass action keys, paper deeds and portrait counters for the turn tray. */
+.orders {
+  gap: 2px;
+  align-self: start;
+  width: max-content;
+  padding: 3px;
+  background: #142f2a;
+  border: 1px solid #927c52;
+  border-radius: 5px;
+  box-shadow: inset 0 2px 4px #0d2320;
+}
+.orders button {
+  border-radius: 3px;
+  font: 700 11px Cinzel, Georgia, serif;
+}
+.orders button[aria-pressed='true'] {
+  background: linear-gradient(#f7d994, #c79e56);
+  border-color: #e6c380;
+  color: #322d1e;
+  box-shadow: inset 0 0 0 1px #ab8548, 0 1px 2px #0f2821;
+}
+.atlas-deed, .suspect {
+  transition: transform 140ms ease-out, filter 140ms ease-out;
+}
+.atlas-deed[aria-pressed='true'] {
+  border-color: #ffe09a;
+  box-shadow: inset 0 0 0 2px #805029, inset 0 0 0 3px #e8bf70, 0 2px 3px #122c24aa;
+}
+.atlas-deed[aria-pressed='true']::after, .suspect[aria-pressed='true']::after {
+  content: '✓';
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #ecc683;
+  border-radius: 50%;
+  background: #8d3827;
+  box-shadow: inset 0 0 0 1px #b77442, 0 1px 2px #34281788;
+  font: bold 10px/1 var(--sans);
+  color: #fff0c7;
+}
+.choices.raid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: stretch;
+  gap: 12px;
+}
+.target-deed {
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  padding: 8px;
+  color: #3b3829;
+  background: linear-gradient(120deg,#faedc7,#ddbd85);
+  border: 1px solid #efd09a;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px #e8cc97, inset 0 0 0 3px #a4834e, 0 3px 2px #102c2055;
+}
+.target-deed .plot-art { width: clamp(28px,3.4vw,49px); }
+.target-deed > svg { width: 14px; height: 14px; margin-left: auto; }
+.target-deed b { display: block; font: 400 clamp(14px,1.35vw,20px)/1.1 var(--serif); }
+.target-deed small, .suspect-group > small {
+  display: block;
+  margin-bottom: 4px;
+  font: 700 9px/1.1 var(--sans);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.deed-stack {
+  display: block;
+  position: relative;
+  flex: none;
+  margin: 0 3px;
+  transform: rotate(-6deg);
+  border: 1px solid #ab8a55;
+  background: #f8e7bc;
+  box-shadow: 2px 2px #af915e, 3px 3px #f7dfad, 4px 4px #b69b6b;
+}
+.suspect-group { min-width: 0; text-align: center; }
+.suspect-group > small { color: #e9d7ab; margin: 0 0 5px; }
+.suspects { display: flex; gap: 4px; justify-content: center; }
+.suspect {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  padding: 4px 2px;
+  color: #fae8bd;
+  border-radius: 5px;
+}
+.suspect .portrait { width: 37px; height: 37px; border: 2px solid #c3a571; }
+.suspect b { font: 700 11px/1.2 var(--sans); max-width: 100%; overflow-wrap: anywhere; }
+.suspect:disabled .portrait { filter: saturate(.48); }
+.choices .suspect[aria-pressed='true'] { background: #12342e; box-shadow: inset 0 0 0 1px #c4a368; }
+.suspect[aria-pressed='true'] .portrait { border-color: #ffe496; }
+#raidGo:not(:disabled) {
+  background: linear-gradient(#a14b32,#743320);
+  border: 1px solid #e5ba73;
+  color: #ffedbe;
+  box-shadow: inset 0 0 0 2px #793d26, inset 0 0 0 3px #b17a4b, 0 2px 3px #122a20;
+}
+#raidGo svg:last-child { width: 14px; margin-left: -3px; }
+#ledger .target-deed { width: 100%; margin: 12px 0; }
+#deed-atlas {
+  width: min(740px, calc(100vw - 24px));
+  max-height: min(86dvh, 800px);
+  padding: 0;
+  overflow: hidden;
+  color: #fff0c7;
+  background: radial-gradient(ellipse at top, #385749, #1d4038 62%, #183b32);
+  border: 2px solid #c4a471;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 3px #26493e, inset 0 0 0 4px #8c8159, 0 18px 60px #09221fc9;
+}
+#deed-atlas[open] { display: flex; flex-direction: column; }
+#deed-atlas::backdrop { background: #092a25ac; }
+.atlas-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 23px 13px;
+  border-bottom: 1px solid #a28a5d80;
+}
+.atlas-top h2 { margin: 2px 0 0; color: #fff0c7; font: 700 clamp(20px,2.1vw,29px)/1.15 Cinzel, Georgia, serif; }
+.atlas-top .icon-control { flex: none; }
+.atlas-cards {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 9px;
+  padding: 17px 21px 22px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.atlas-deed {
+  min-width: 0;
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: 6px 3px 9px;
+  color: #393929;
+  background: linear-gradient(115deg,#f8e8c5,#e8ce9b);
+  border: 1px solid #d9b981;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 3px #ebd5a9, inset 0 0 0 4px #b09868, 0 3px 5px #102a25;
+}
+.atlas-deed .plot-art, .target-deed > .plot-art {
+  mask-image: radial-gradient(ellipse 67% 70% at center, black 58%, transparent 97%);
+}
+.atlas-deed .plot-art { width: min(75%, 66px); }
+.atlas-deed b { font: 400 18px/1.15 var(--serif); }
+.atlas-deed small { font: 700 10px/1.5 var(--sans); color: #65583b; }
+#deed-atlas:has([data-deed="0"]) .atlas-cards { grid-template-columns: repeat(4,minmax(0,1fr)); }
+@media (hover: hover) {
+  .atlas-deed:hover, .suspect:not(:disabled):hover {
+    filter: brightness(1.06);
+    transform: translateY(-2px);
+  }
+}
+@media (max-width: 850px) {
+  .choices.raid { gap: 6px; }
+  .choices.raid .target-deed > svg { display: none; }
+  .suspect .portrait { width: 31px; height: 31px; }
+}
+@media (max-width: 650px) {
+  .orders { padding: 2px; }
+  .orders button { font-size: 10px; }
+  .atlas-top { padding: 13px 14px 9px; }
+  .atlas-cards, #deed-atlas:has([data-deed="0"]) .atlas-cards { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; padding: 11px; }
+  .atlas-deed .plot-art { width: min(75%, 49px); }
+  .atlas-deed b { font-size: 15px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .atlas-top { padding: 6px 14px; }
+  .atlas-cards { padding: 9px 14px; }
+  .atlas-deed { padding: 4px; }
+  .atlas-deed .plot-art { width: 42px; }
+  .atlas-deed b { font-size: 15px; }
+  .suspect .portrait { width: 27px; height: 27px; }
+}

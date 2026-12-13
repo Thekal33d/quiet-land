@@ -1,0 +1,123 @@
+import { expect, test } from '@playwright/test';
+
+test('a first-time player can buy, raid, finish six rounds and replay', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'How to play' }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Seal a deed');
+  await page.getByRole('button', { name: 'Close rulebook' }).click();
+  await page.getByRole('button', { name: 'Play solo' }).click();
+  await expect(page.locator('#stage canvas')).toBeVisible();
+  await expect(page.locator('#seal')).toBeDisabled();
+  await expect(page.locator('.lesson')).toHaveAttribute('data-step', '1');
+  await page.locator('.tag[data-distance="1"]').click();
+  await expect(page.locator('.lesson')).toHaveAttribute('data-step', '2');
+  await page.locator('[data-buy="2"]').click();
+  await expect(page.locator('.lesson')).toHaveAttribute('data-step', '3');
+  await expect(page.locator('#panel')).toContainText('Walk to Bakery · Try to buy Docks for 260');
+  await page.locator('#seal').click();
+  await expect(page.locator('#rnd')).toHaveText('2');
+  await expect(page.locator('.receipt')).toContainText('Deed secured · Docks');
+  await expect(page.locator('.lesson')).toHaveAttribute('data-step', '4');
+  await page.getByRole('button', { name: 'Open receipt', exact: true }).click();
+  await expect(page.locator('#lesson-complete')).toContainText('You walked to the Bakery. You bought the Docks for 260 coins.');
+  await expect(page.locator('#receipt-history')).toContainText('Deed secured');
+  await expect(page.locator('#receipt-history')).toContainText('Docks');
+  await page.getByRole('button', { name: 'Close harbor ledger' }).click();
+  await page.getByRole('button', { name: 'Game menu', exact: true }).click();
+  await page.getByRole('button', { name: 'Game room', exact: true }).click();
+  await page.getByRole('button', { name: 'Resume table' }).click();
+  await page.locator('#mRaid').click();
+  await page.locator('#raid-plot').click();
+  await expect(page.locator('#deed-atlas [data-deed="2"]')).toHaveCount(0);
+  await page.locator('#deed-atlas [data-deed="4"]').click();
+  await expect(page.locator('#raidGo')).toBeDisabled();
+  await page.locator('[data-who="1"]').click();
+  await expect(page.locator('#panel')).toContainText('Kemi · Arcade');
+  await page.locator('#raid-plot').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#raid-plot')).toBeFocused();
+  await expect(page.locator('[data-who="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#raidGo').click();
+  await expect(page.locator('#mRaid')).toBeDisabled();
+
+  for (let round = 2; round <= 6; round++) {
+    await expect(page.locator('#rnd')).toHaveText(String(round));
+    await page.locator('[data-st="2"]').click();
+    await page.locator('#seal').click();
+  }
+  await expect(page.locator('.lead > div')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await expect(page.locator('#rnd')).toHaveText('1');
+  await expect(page.locator('.coach')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Rulebook', exact: true }).click();
+  await page.locator('#replay-guide').click();
+  await expect(page.locator('.coach')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip guide' }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  expect(errors).toEqual([]);
+});
+
+test('the harbor opens directly and buildings can be inspected from the camera or keyboard', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#practice').click();
+  await expect(page.locator('#stage canvas')).toBeVisible();
+  const board = await page.locator('#board').boundingBox();
+  expect(board?.width).toBe(page.viewportSize()!.width);
+  expect(board?.height).toBe(page.viewportSize()!.height);
+  await expect(page.locator('#seal')).toBeInViewport();
+  await expect(page.locator('#switch-map')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open harbor ledger' }).click();
+  await page.getByRole('button', { name: 'Property register' }).click();
+  await page.locator('#deed-atlas [data-deed="3"]').click();
+  await expect(page.locator('#board-caption h4')).toHaveText('Market');
+  await expect(page.locator('#board-caption dd').nth(1)).toHaveText('50');
+  await page.locator('#locate-plot').click();
+  await page.getByRole('button', { name: 'Camera controls', exact: true }).click();
+  const market = page.locator('[data-plot="3"]');
+  const original = await market.evaluate((el) => el.style.left);
+  await page.getByRole('button', { name: 'Rotate right' }).click();
+  await expect.poll(() => market.evaluate((el) => el.style.left)).not.toEqual(original);
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await page.getByRole('button', { name: 'Recenter camera' }).click();
+  await market.focus();
+  await page.keyboard.press('Enter');
+  await expect(market).toBeFocused();
+  await expect(page.locator('#board-caption h4')).toHaveText('Market');
+  await expect(page.locator('#board-caption dd').nth(1)).toHaveText('50');
+  await page.locator('#show-menu').click();
+  await page.locator('#room').click();
+  await page.locator('#leave-table').click();
+  await page.getByRole('button', { name: 'Stay here' }).click();
+  await expect(page.locator('#practice')).toContainText('Resume table');
+  await page.locator('#leave-table').click();
+  await page.locator('#exit-table').click();
+  await expect(page.locator('#practice')).toContainText('Play solo');
+});
+
+test('turns and deed inspection stay available if the browser cannot draw the harbor', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type, ...args) {
+      if (String(type).includes('webgl')) return null;
+      return original.call(this, type, ...args);
+    } as typeof original;
+  });
+  await page.goto('/');
+  await page.locator('#practice').click();
+  await expect(page.locator('#board-message')).toContainText('3D rendering is unavailable');
+  await expect(page.locator('#retry-harbor')).toBeVisible();
+  await page.getByRole('button', { name: 'Open harbor ledger' }).click();
+  await page.getByRole('button', { name: 'Property register' }).click();
+  await page.locator('#deed-atlas [data-deed="2"]').click();
+  await expect(page.locator('#board-caption')).toContainText('Docks');
+  await page.getByRole('button', { name: 'Close harbor ledger' }).click();
+  await page.locator('[data-st="1"]').click();
+  await page.getByRole('button', { name: 'Walk only' }).click();
+  await expect(page.locator('.lesson')).toHaveAttribute('data-step', '3');
+  await page.locator('#seal').click();
+  await expect(page.locator('#rnd')).toHaveText('2');
+});

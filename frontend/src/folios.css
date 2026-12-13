@@ -1,0 +1,148 @@
+/* The cover and facing page share one binding. Only the reading page scrolls. */
+dialog.folio {
+  --cover: #234b40;
+  width: min(860px,calc(100vw - 36px));
+  height: min(535px,86dvh);
+  max-height: 94dvh;
+  padding: 6px 7px 9px;
+  overflow: hidden;
+  color: #352e22;
+  background: var(--cover);
+  border: 1px solid #94734a;
+  border-radius: 9px 12px 12px 7px;
+  box-shadow: inset 0 0 0 2px #283b31,inset 0 0 0 3px #937e52,0 5px 0 #58462d,0 7px 0 #816c46,0 19px 70px #051e1cc4;
+}
+#book { --cover: #743c29; }
+.folio-spread { display: grid; grid-template-columns: 42% minmax(0,1fr); height: 100%; }
+.folio-imprint {
+  font: 700 10px/1.4 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+}
+.ledger-cover, .guide-cover { min-width: 0; position: relative; isolation: isolate; overflow: hidden; border-radius: 4px 0 0 4px; }
+.ledger-cover {
+  display: grid;
+  grid-template-rows: auto auto minmax(0,1fr) auto;
+  text-align: center;
+  justify-items: center;
+  padding: 31px 21px 23px;
+  background: radial-gradient(ellipse at 50% 42%,#305449,#173b33 78%);
+  color: #ffe5ab;
+}
+.ledger-cover::after, .guide-cover::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 9px;
+  border: 1px solid #d1b68476;
+  box-shadow: 0 0 0 3px #25433830;
+}
+.ledger-cover .folio-imprint { color: #efd3a2; font-size: 9px; }
+.folio h2 { font: 700 clamp(29px,3.6vw,48px)/1.04 Cinzel,Georgia,serif; letter-spacing: -.055em; }
+.ledger-cover h2 { max-width: 8em; margin: 6px 0 9px; }
+.ledger-map {
+  align-self: center;
+  width: min(100%,240px);
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 3px double #c7a873;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #1b4037,0 0 0 5px #977b50;
+}
+.accounts { display: flex; justify-content: center; width: 100%; margin-top: 17px; }
+.accounts > span { display: grid; grid-template-columns: 29px 1fr; align-items: center; text-align: left; gap: 0 7px; padding: 0 10px; }
+.accounts > span + span { border-left: 1px solid #9b895b; }
+.accounts .piece { width: 29px; grid-row: span 2; }
+.accounts b { font: 700 21px/1.1 Cinzel,serif; }
+.accounts small { font: 11px var(--sans); color: #f4e7c6; }
+.guide-cover { background: #3e402d; }
+.guide-cover img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
+.guide-cover::before { content:''; position: absolute; inset: 0; background: linear-gradient(0deg,#112d28f5 0%,#27362988 26%,transparent 62%); }
+.guide-inscription { position: absolute; left: 24px; bottom: 30px; right: 16px; color: #fff2d1; }
+.guide-inscription .folio-imprint { color: #ffe0a1; margin-bottom: 5px; }
+.folio-paper {
+  position: relative;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  padding: 18px clamp(18px,3.3vw,42px) 22px;
+  background: linear-gradient(90deg,#ac9570 0,#d2ba8d 1.2%,#ebd9b1 4%,transparent 10%,transparent 98%,#cbb48a),
+    repeating-linear-gradient(94deg,#c69c5308 0 1px,transparent 1px 4px),linear-gradient(130deg,#f9ebc9,#fff4d9 55%,#ebd5ab);
+  border-radius: 0 4px 4px 0;
+}
+.folio-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.folio-tools .folio-imprint { color: #705337; }
+.folio-close {
+  display: grid; place-items: center; min-width: 38px; height: 38px;
+  border: 1px solid #b59666; border-radius: 50%; color: #60452e; background: #f1dfb8;
+}
+.folio-index { display: flex; flex-wrap: wrap; border-bottom: 1px solid #b59867; margin: 9px 0 17px; }
+.folio-index button {
+  min-height: 37px; flex: 1; padding: 5px 4px;
+  font: 700 12px/1.2 Cinzel,Georgia,serif; color: #61533e;
+  border-bottom: 3px solid transparent;
+}
+.folio-index button[aria-pressed="true"] { color: #8c3925; border-color: #9a4830; background: linear-gradient(0deg,#c39b6340,transparent 95%); }
+.folio h3, #ledger .ledger-leaf h3 { font: 400 clamp(27px,3.1vw,38px)/1.1 var(--serif); margin: 0 0 13px; color: #243f34; letter-spacing: -.035em; }
+#book-page > p { margin: 0; color: #433b2d; font-size: 16px; line-height: 1.55; }
+.guide-example { display: grid; grid-template-columns: 42px 1fr; gap: 13px; align-items: center; margin: 20px 0; padding: 14px 0; border-block: 1px solid #c5a877; }
+.guide-example .piece { width: 42px; }
+.guide-example b { color: #85432e; font: 700 11px Cinzel,serif; }
+#book-page .guide-example p { margin: 2px 0 0; color: #534731; font: italic 17px/1.35 var(--serif); }
+.guide-practice { display: flex; gap: 7px; align-items: center; align-self: start; text-align: left; min-height: 38px; color: #5a4029; font-size: 13px; font-weight: 700; }
+.guide-practice svg { width: 11px; }
+.folio-pagination { margin-top: auto; padding-top: 10px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #c1a87b; }
+.folio-pagination span { font: 700 12px Cinzel,serif; color: #736047; }
+.folio-pagination button,.ledger-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 6px 10px; font: 700 12px Cinzel,serif; color: #57452e; border-radius: 3px; }
+#next-page,.ledger-actions button:first-child { color: #fff0c4; background: #2b493d; border: 1px solid #9d865c; box-shadow: inset 0 0 0 2px #314a38; }
+.folio button:disabled { opacity: .48; }
+.folio button:focus-visible { outline-color: #975324; outline-offset: -2px; }
+#ledger #board-caption { margin: 0; font-size: inherit; }
+.registered-plot { display: flex; gap: 12px; align-items: center; padding: 2px 0 5px; }
+.registered-plot .plot-art { width: 66px; mask-image: radial-gradient(ellipse 67% 70%,black 58%,transparent 98%); }
+.registered-plot h4 { margin: 0; font: 700 20px Cinzel,serif; color: #634128; }
+.account-lines { margin: 0 0 13px; }
+.account-lines > div { display: flex; justify-content: space-between; gap: 10px; padding: 5px 1px; border-bottom: 1px solid #c8b187; }
+.account-lines dt { color: #60533d; font-size: 13px; }
+.account-lines dd { margin: 0; font: 700 14px var(--sans); color: #2d4134; }
+.ledger-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.ledger-actions svg { width: 15px; }
+#ledger .receipt { color: #426548; font: italic 16px var(--serif); padding: 0 0 9px; }
+.folio-empty, #ledger #feed:empty::after { color: #6b5942; font: italic 17px/1.45 var(--serif); }
+#ledger #feed div { position: relative; padding: 10px 2px 10px 15px; border-color: #c8b187; }
+#ledger #feed div::before { content:''; position:absolute; top:17px; left:2px; width:4px; height:4px; transform:rotate(45deg); background:#9a7448; }
+@media (min-width:641px) and (max-height:560px) {
+  dialog.folio { height: 92dvh; }
+  .ledger-cover { padding: 14px 14px 12px; }
+  .ledger-cover h2 { font-size: 28px; }
+  .ledger-map { width: min(100%, 32dvh); }
+  .accounts { margin-top: 5px; }
+}
+@media (max-width:640px) {
+  dialog.folio { width: min(98%,460px); height: min(690px,91dvh); padding: 4px 5px 7px; }
+  .folio-spread { display: grid; grid-template-columns: 1fr; grid-template-rows: auto minmax(0,1fr); }
+  .guide-cover,.ledger-cover { height: clamp(92px,19dvh,158px); border-radius: 3px 3px 0 0; }
+  .guide-cover img { object-position: center 51%; }
+  .guide-cover::before { background:linear-gradient(90deg,#17352de5,transparent); }
+  .guide-inscription { left: 19px; bottom: 15px; }
+  .folio h2 { font-size: 30px; }
+  .ledger-cover { display: flex; flex-direction: column; text-align: left; align-items: flex-start; justify-content: center; padding: 12px 18px; }
+  .ledger-map { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); width: clamp(63px,20vw,93px); }
+  .ledger-cover h2 { margin: 3px 0 7px; }
+  .accounts { justify-content: flex-start; width: auto; margin: 0; }
+  .accounts > span { padding: 0 5px; gap: 0 3px; grid-template-columns: 20px 1fr; }
+  .accounts > span:first-child { padding-left: 0; }
+  .accounts .piece { width: 20px; }
+  .accounts b { font-size: 14px; }
+  .accounts small { font-size: 9px; }
+  .folio-paper { padding: 10px 17px 15px; border-radius: 0; background: linear-gradient(#e0c89f,#f9eaca 7%,#fff1d1 78%,#f0dfbb); }
+  .folio-index { margin: 2px 0 13px; }
+  .guide-example { margin: 12px 0; padding: 9px 0; }
+  #book-page > p { font-size: 15px; }
+  .folio-close { min-width: 34px; height: 34px; }
+}
