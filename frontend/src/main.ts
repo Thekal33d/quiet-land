@@ -619,7 +619,7 @@ async function topUp() {
   render();
   try {
     const w3a = await import('./chain/web3auth');
-    const amount = await w3a.claimTestEth((hash) => w.provider.waitForTransaction(hash));
+    const amount = await w3a.claimTestEth(w.address, (hash) => w.provider.waitForTransaction(hash));
     if (amount) toast(`${amount} Sepolia ETH received`, 'Free test ETH from the game, enough for several games');
     faucetMsg = '';
   } catch (err) {

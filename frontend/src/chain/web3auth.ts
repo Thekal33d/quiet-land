@@ -62,11 +62,11 @@ export async function identityToken(): Promise<string> {
  * Ask the game's faucet for a little Sepolia ETH if this wallet is nearly empty, and wait until it arrives.
  * Returns the amount sent, or null when the wallet already had enough.
  */
-export async function claimTestEth(waitFor: (hash: string) => Promise<unknown>): Promise<string | null> {
+export async function claimTestEth(address: string, waitFor: (hash: string) => Promise<unknown>): Promise<string | null> {
   const res = await fetch('/api/faucet', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ idToken: await identityToken() }),
+    body: JSON.stringify({ idToken: await identityToken(), address }),
   });
   const body = (await res.json().catch(() => ({}))) as { status?: string; hash?: string; amount?: string; error?: string };
   if (!res.ok) throw new Error(body.error ?? `Faucet error ${res.status}`);

@@ -22,10 +22,14 @@ const LOW = parseEther('0.001');
 // (for example on devnet, or the older openlogin.com) are accepted the same way, but only over https on those domains.
 const TRUSTED = /^https:\/\/([a-z0-9-]+\.)*(web3auth\.io|openlogin\.com)$/;
 const keySets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
+// The SDK's own identity token (getAuthTokenInfo) names its issuer as the bare "web3auth.io"; its signing keys are
+// published at https://api-auth.web3auth.io/jwks (which carries both Web3Auth keys).
+const BARE: Record<string, string> = { 'web3auth.io': 'https://api-auth.web3auth.io' };
 function keysFor(iss: string) {
-  if (!TRUSTED.test(iss)) return undefined;
-  if (!keySets.has(iss)) keySets.set(iss, createRemoteJWKSet(new URL(iss + '/jwks')));
-  return keySets.get(iss);
+  const host = BARE[iss] ?? iss;
+  if (!TRUSTED.test(host)) return undefined;
+  if (!keySets.has(host)) keySets.set(host, createRemoteJWKSet(new URL(host + '/jwks')));
+  return keySets.get(host);
 }
 
 interface TokenWallet {
@@ -86,8 +90,9 @@ export async function POST(request: Request): Promise<Response> {
   if (!key || !clientId) return json({ error: 'The faucet is not configured.' }, 503);
 
   let idToken: string;
+  let expected: string | undefined;
   try {
-    ({ idToken } = (await request.json()) as { idToken: string });
+    ({ idToken, address: expected } = (await request.json()) as { idToken: string; address?: string });
     if (typeof idToken !== 'string' || idToken.length > 8192) throw new Error();
   } catch {
     return json({ error: 'Send { idToken }.' }, 400);
@@ -99,6 +104,10 @@ export async function POST(request: Request): Promise<Response> {
   } catch (err) {
     console.error('faucet: token rejected:', (err as Error).message);
     return json({ error: 'Sign-in could not be verified: ' + (err as Error).message }, 401);
+  }
+  if (expected && expected.toLowerCase() !== to.toLowerCase()) {
+    console.error('faucet: address mismatch', expected, to);
+    return json({ error: `Your sign-in names wallet ${to}, not the connected ${expected}.` }, 409);
   }
 
   const provider = new JsonRpcProvider(RPC, 11155111, { staticNetwork: true });
