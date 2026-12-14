@@ -30,7 +30,15 @@ let busy = ''; // non-empty while a move is being sealed / animated
 let busyNote = '';
 let busyAt = 0;
 let busyStage = -1; // index into SEAL_STAGES while an on-chain move is in flight
-const SEAL_STAGES = ['Encrypt', 'Sign', 'Confirm', 'Reveal'];
+/** Stage names and lines; a Web3Auth wallet signs by itself, MetaMask asks the player to approve. */
+const sealStages = () => ['Encrypt', viaEmail ? 'Send' : 'Approve', 'Confirm', 'Reveal'];
+const stageText = (i: number) =>
+  [
+    'Encrypting your choice with Zama…',
+    viaEmail ? 'Your game wallet is signing and sending it…' : 'Approve the transaction in MetaMask',
+    'Waiting for the next Sepolia block (about 12s)…',
+    'Decrypting your private result…',
+  ][i];
 const STAGE_OF: Record<string, number> = {
   'Sealing your move…': 0,
   'Confirm the transaction in your wallet': 1,
@@ -149,7 +157,7 @@ async function onEvent(e: GameEvent) {
       chime([330, 392, 523]);
       break;
     case 'move': {
-      if (e.seat === v.me && busyStage >= 0) noteProgress('Opening your private result…', 3);
+      if (e.seat === v.me && busyStage >= 0) noteProgress('', 3);
       const dest = (e.from + e.steps) % NAMES.length;
       if (e.seat !== v.me)
         rivalMove(v.seats[e.seat].name, e.steps, dest, e.seat);
@@ -255,8 +263,8 @@ function attach(e: Engine) {
 
 /** Show a progress line in the open working card (and advance the on-chain move stepper). */
 function noteProgress(text: string, stage = STAGE_OF[text]) {
-  busyNote = text;
   if (stage !== undefined && stage > busyStage) busyStage = stage;
+  busyNote = stage !== undefined ? stageText(stage) : text;
   const card = panel.querySelector('.working');
   if (!card) return;
   card.querySelector('.working-note')!.textContent = text;
@@ -270,12 +278,13 @@ function startWork(label: string, stages = false) {
   busyNote = '';
   busyAt = Date.now();
   busyStage = stages ? 0 : -1;
+  if (stages) busyNote = stageText(0);
 }
 
 function workingCard(title: string) {
   if (!busyAt) busyAt = Date.now();
   const steps = busyStage >= 0
-    ? `<ol class="working-steps">${SEAL_STAGES.map((n, i) => `<li class="${i < busyStage ? 'done' : i === busyStage ? 'now' : ''}"><span>${n}</span></li>`).join('')}</ol>`
+    ? `<ol class="working-steps">${sealStages().map((n, i) => `<li class="${i < busyStage ? 'done' : i === busyStage ? 'now' : ''}"><span>${n}</span></li>`).join('')}</ol>`
     : '';
   const chain = engine?.kind === 'chain' || !engine;
   return `<div class="working"><span class="working-seal" aria-hidden="true"><i class="ring"></i><i class="ring r2"></i><i class="piece wax"></i></span><div class="working-body">
