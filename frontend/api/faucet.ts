@@ -52,8 +52,21 @@ async function verify(idToken: string, clientId: string): Promise<JWTPayload> {
   }
   const keys = keysFor(iss.replace(/\/$/, ''));
   if (!keys) throw new Error('Unknown token issuer "' + iss.slice(0, 80) + '"');
-  const { payload: claims } = await jwtVerify(idToken, keys, { algorithms: ['ES256'], issuer: iss, audience: clientId });
-  return claims;
+  const options = { algorithms: ['ES256'], issuer: iss, audience: clientId };
+  try {
+    return (await jwtVerify(idToken, keys, options)).payload;
+  } catch (err) {
+    // A token without a key id matches every key in the set: jose then lets us try each one in turn.
+    if ((err as { code?: string }).code !== 'ERR_JWKS_MULTIPLE_MATCHING_KEYS') throw err;
+    for await (const key of err as unknown as AsyncIterable<CryptoKey>) {
+      try {
+        return (await jwtVerify(idToken, key, options)).payload;
+      } catch (e) {
+        if ((e as { code?: string }).code !== 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED') throw e;
+      }
+    }
+    throw new Error('signature verification failed');
+  }
 }
 
 /** The wallet address the token vouches for: the app key's address for social logins, or the external wallet's. */
