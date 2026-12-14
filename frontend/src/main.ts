@@ -436,7 +436,8 @@ function homePanel() {
   return `<h2>Play on Sepolia</h2><p>Connected as <b>${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)}</b> on chain ${CHAIN_ID}.</p>
     ${homeMsg ? `<p class="err">${esc(homeMsg)}</p>` : ''}
     ${lowFunds ? `<p class="err">${esc(faucetMsg || 'This wallet has no Sepolia ETH yet, which every move needs.')}</p>${viaEmail ? '<button class="go" id="faucet">Get free test ETH</button>' : ''}` : ''}
-    <button class="go${lowFunds && viaEmail ? ' ghost' : ''}" id="create">Create a table</button>
+    ${lastTable() ? `<button class="go${lowFunds && viaEmail ? ' ghost' : ''}" id="continue">Continue game #${esc(lastTable())}</button>` : ''}
+    <button class="go ghost" id="create">Create a table</button>
     <div class="joinrow"><input id="gid" inputmode="numeric" placeholder="Game number" value="${esc(id)}" aria-label="Game number"><button class="chip" id="join">Join</button><button class="chip" id="watch">Open</button></div>
     <button class="go ghost" id="back">Back</button>`;
 }
@@ -567,11 +568,16 @@ function bind() {
       await needFunds();
       const { ChainEngine, createGame } = await import('./engine/chain');
       const id = await createGame(wallet!);
-      history.replaceState(null, '', `?game=${id}`);
+      rememberTable(id);
       attach(await ChainEngine.open(wallet!, id));
     }),
   );
   on('join', () => openTable(true));
+  on('continue', () => {
+    const gid = $('gid') as HTMLInputElement | null;
+    if (gid) gid.value = lastTable();
+    openTable(false);
+  });
   on('watch', () => openTable(false));
   on(
     'copy',
@@ -649,6 +655,7 @@ function bind() {
     engine?.dispose();
     engine = null;
     history.replaceState(null, '', location.pathname);
+    if (!practice) try { localStorage.removeItem('se.lastTable'); } catch { /* private mode */ }
     world?.reset();
     clearFeed();
     $('toasts')!.replaceChildren();
@@ -716,6 +723,40 @@ async function needFunds() {
     );
 }
 
+/** The last online table this browser played at, so a refresh (or a later visit) can go straight back to it. */
+const LAST_TABLE = 'se.lastTable';
+function rememberTable(id: string | number) {
+  history.replaceState(null, '', `?game=${id}`);
+  try { localStorage.setItem(LAST_TABLE, String(id)); } catch { /* private mode */ }
+}
+function lastTable() {
+  const fromUrl = new URLSearchParams(location.search).get('game');
+  if (fromUrl && /^\d+$/.test(fromUrl)) return fromUrl;
+  try { return localStorage.getItem(LAST_TABLE) ?? ''; } catch { return ''; }
+}
+
+/** Reopen the table in the address bar (or the last one played) once a wallet is connected. */
+async function reopenTable() {
+  const id = new URLSearchParams(location.search).get('game');
+  if (!wallet || engine || !id || !/^\d+$/.test(id)) return;
+  atHome = false;
+  await guard(`Reopening game #${id}…`, async () => {
+    const { ChainEngine } = await import('./engine/chain');
+    rememberTable(id);
+    attach(await ChainEngine.open(wallet!, id));
+  });
+}
+
+/** MetaMask already approved this site: reconnect without a prompt and go back to the table. */
+async function resumeMetaMask() {
+  const accounts = (await window.ethereum?.request({ method: 'eth_accounts' }).catch(() => [])) as string[] | undefined;
+  if (!accounts?.length || wallet) return;
+  const { connectWallet } = await import('./engine/chain');
+  wallet = await connectWallet().catch(() => null);
+  if (wallet) await reopenTable();
+  render();
+}
+
 /** Back from a redirect sign-in (phones, blocked pop-ups), or a returning player: pick the session up again. */
 async function resumeSignIn() {
   const w3a = await import('./chain/web3auth');
@@ -723,6 +764,7 @@ async function resumeSignIn() {
   if (!provider || wallet) return;
   atHome = false;
   await guard('Signing in…', () => finishSignIn(provider));
+  await reopenTable();
 }
 
 function openTable(joining: boolean) {
@@ -737,7 +779,7 @@ function openTable(joining: boolean) {
       await needFunds();
       await joinGame(wallet!, id);
     }
-    history.replaceState(null, '', `?game=${id}`);
+    rememberTable(id);
     attach(await ChainEngine.open(wallet!, id));
   });
 }
@@ -964,4 +1006,5 @@ if (window.ethereum) {
   window.ethereum.on?.('accountsChanged', () => location.reload());
   window.ethereum.on?.('chainChanged', () => location.reload());
 }
-if (WEB3AUTH_CLIENT_ID && CONTRACT) void resumeSignIn();
+if (WEB3AUTH_CLIENT_ID && CONTRACT) void resumeSignIn().then(() => { if (!wallet && window.ethereum) return resumeMetaMask(); });
+else if (CONTRACT && window.ethereum) void resumeMetaMask();
