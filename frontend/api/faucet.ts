@@ -9,7 +9,7 @@
 // pile up ETH. Environment: FAUCET_PRIVATE_KEY (a separate wallet, not the bot operator's), WEB3AUTH_CLIENT_ID,
 // optional SEPOLIA_RPC_URL, FAUCET_AMOUNT_ETH.
 
-import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
+import { createRemoteJWKSet, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from 'jose';
 import { computeAddress, formatEther, JsonRpcProvider, parseEther, Wallet } from 'ethers';
 
 const RPC = process.env.SEPOLIA_RPC_URL ?? 'https://ethereum-sepolia-rpc.publicnode.com';
@@ -22,14 +22,31 @@ const LOW = parseEther('0.001');
 // (for example on devnet, or the older openlogin.com) are accepted the same way, but only over https on those domains.
 const TRUSTED = /^https:\/\/([a-z0-9-]+\.)*(web3auth\.io|openlogin\.com)$/;
 const keySets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
-// The SDK's own identity token (getAuthTokenInfo) names its issuer as the bare "web3auth.io"; its signing keys are
-// published at https://api-auth.web3auth.io/jwks (which carries both Web3Auth keys).
-const BARE: Record<string, string> = { 'web3auth.io': 'https://api-auth.web3auth.io' };
-function keysFor(iss: string) {
-  const host = BARE[iss] ?? iss;
-  if (!TRUSTED.test(host)) return undefined;
+// The SDK's own identity token (getAuthTokenInfo) names its issuer as the bare "web3auth.io". It is signed by keys
+// published at api-auth.web3auth.io (mainnet) or api-develop-auth.web3auth.io (which also carries a devnet key), so
+// a key is looked up in each, in turn, by the token's key id.
+const BARE: Record<string, string[]> = {
+  'web3auth.io': ['https://api-auth.web3auth.io', 'https://api-develop-auth.web3auth.io'],
+};
+function remote(host: string) {
   if (!keySets.has(host)) keySets.set(host, createRemoteJWKSet(new URL(host + '/jwks')));
-  return keySets.get(host);
+  return keySets.get(host)!;
+}
+function keysFor(iss: string): JWTVerifyGetKey | undefined {
+  const hosts = (BARE[iss] ?? [iss]).filter((h) => TRUSTED.test(h));
+  if (!hosts.length) return undefined;
+  return async (header, token) => {
+    let last: unknown;
+    for (const host of hosts) {
+      try {
+        return await remote(host)(header, token);
+      } catch (err) {
+        last = err;
+        if ((err as { code?: string }).code !== 'ERR_JWKS_NO_MATCHING_KEY') throw err;
+      }
+    }
+    throw new Error(`no Web3Auth key matches the token (kid ${String(header.kid).slice(0, 60)}, alg ${header.alg})`, { cause: last });
+  };
 }
 
 interface TokenWallet {
