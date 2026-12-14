@@ -293,7 +293,28 @@ export class ChainEngine implements Engine {
    */
   async settle() {
     const c = this.w.contract;
-    for (let s = 0; s < SEATS; s++) {
+    // With bots at the table the operator also finishes the game. Sending the same step in the same block makes
+    // one of the two revert, so give the operator the first go and step in only once it has stalled.
+    if (this.raw.isBot.some(Boolean)) {
+      await this.emit({ t: 'feed', text: 'The table’s operator is revealing the map…' });
+      const stall = 36_000;
+      let last = JSON.stringify(await this.readEnd());
+      let since = Date.now();
+      while (Date.now() - since < stall) {
+        await new Promise((r) => setTimeout(r, 4000));
+        const end = await this.readEnd();
+        if (end.finalized) return this.tick(true);
+        const now = JSON.stringify(end);
+        if (now !== last) {
+          last = now;
+          since = Date.now();
+          await this.emit({ t: 'feed', text: end.revealed ? 'Checking Zama’s decryption proof…' : `Scores sealed: ${popcount(end.scored)} of 4` });
+        }
+      }
+      await this.emit({ t: 'feed', text: 'The operator is quiet, so your wallet finishes the reveal' });
+    }
+    // Highest seat first: anyone else finishing the game (the operator) goes lowest first, so we rarely collide.
+    for (let s = SEATS - 1; s >= 0; s--) {
       if ((await this.readEnd()).scored & (1 << s)) continue;
       await this.emit({ t: 'feed', text: `Sealing score ${s + 1} of 4…` });
       await raced(async () => (await c.computeScore(this.gameId, s, await fees(this.w))).wait(), 'AlreadyScored');
@@ -485,6 +506,8 @@ export class ChainEngine implements Engine {
 }
 
 /** Run a step another player may already have done; their success counts as ours. */
+const popcount = (n: number) => [0, 1, 2, 3].filter((i) => (n >> i) & 1).length;
+
 async function raced(step: () => Promise<unknown>, doneError: string) {
   try {
     await step();
