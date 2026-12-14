@@ -5,6 +5,8 @@ import './tabletop.css';
 import './folios.css';
 import './motion.css';
 import './working.css';
+import './story.css';
+import { openPrologue, prologueSeen } from './ui/prologue';
 import { lessonCard, suggestedDeed, tutorialStep, type Lesson } from './ui/tutorial';
 import { dealHand, dispatchDeed } from './ui/motion';
 import { openPropertyPicker, plotArt } from './ui/property-picker';
@@ -1019,6 +1021,10 @@ document.addEventListener('keydown', (e) => {
 });
 on('practice', startPractice);
 on('solo', startPractice);
+const tellStory = () => openPrologue((mode) => (mode === 'online' ? $('toChain')!.click() : void startPractice()));
+on('story', tellStory);
+// A first visit opens with the story.
+if (atHome && !prologueSeen()) tellStory();
 on('toChain', () => {
   // Zama's SDK takes ~40 s to start on Sepolia: begin while the player is still in the lobby.
   if (CONTRACT) void import('./chain/fhe').then((m) => m.warmFhe());

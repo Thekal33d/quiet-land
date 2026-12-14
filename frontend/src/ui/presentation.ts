@@ -1,3 +1,5 @@
+import { animateDemo, guideDemo } from './guide-demos';
+import { HarborMusic } from './music';
 const shapes: Record<string, string> = {
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/>',
@@ -45,11 +47,14 @@ const chapters = [
 const book = document.querySelector<HTMLDialogElement>('#book')!;
 const chapterIndex = document.getElementById('chapter-index')!;
 let page = 0;
+let stopDemo = () => {};
 function bookPage() {
   const c = chapters[page];
   (document.getElementById('guide-plate') as HTMLImageElement).src = '/art/' + c.plate + '.webp';
   document.getElementById('book-page')!.innerHTML =
-    `<h3>${c.title}</h3><p>${c.text}</p><aside class="guide-example"><i class="piece ${c.piece}" aria-hidden="true"></i><div><b>At the table</b><p>${c.example}</p></div></aside>`;
+    `<h3>${c.title}</h3><p>${c.text}</p>${guideDemo(c.tab)}<aside class="guide-example"><i class="piece ${c.piece}" aria-hidden="true"></i><div><b>At the table</b><p>${c.example}</p></div></aside>`;
+  stopDemo();
+  stopDemo = animateDemo(document.getElementById('book-page')!);
   chapterIndex.querySelectorAll('button').forEach((button, i) => button.setAttribute('aria-pressed', String(i === page)));
   document.getElementById('page-count')!.textContent = (page + 1) + ' / ' + chapters.length;
   (document.getElementById('prev-page') as HTMLButtonElement).disabled = page === 0;
@@ -74,7 +79,9 @@ export function remember(key: string, value: string) {
     /* Storage may be unavailable. */
   }
 }
-let sound = preference('sound') === 'on';
+// Sound is on unless the player turned it off. Browsers allow audio only after a first tap or key press.
+let sound = preference('sound') !== 'off';
+let unlocked = false;
 let audio: AudioContext | undefined;
 export function chime(notes = [392, 523.25]) {
   if (!sound || !window.AudioContext) return;
@@ -127,6 +134,7 @@ export function setupPresentation() {
     }
   };
   document.getElementById('close-book')!.onclick = () => book.close();
+  book.addEventListener('close', () => stopDemo());
   book.onclick = (e) => {
     if (e.target === book && (e.offsetX < 0 || e.offsetY < 0 || e.offsetX > book.clientWidth || e.offsetY > book.clientHeight))
       book.close();
@@ -151,23 +159,41 @@ export function setupPresentation() {
       }),
   );
   document.addEventListener('visibilitychange', syncAmbience);
+  const unlock = () => {
+    unlocked = true;
+    syncAmbience();
+    removeEventListener('pointerdown', unlock, true);
+    removeEventListener('keydown', unlock, true);
+  };
+  addEventListener('pointerdown', unlock, true);
+  addEventListener('keydown', unlock, true);
 }
 
-// A low surf wash swells with the tide. The source runs only in an audible match.
+// Music plays on the title screen and, a little quieter, at the table. A low surf wash swells with the tide under it.
 let inHarbor = false;
 let surf: AudioBufferSourceNode | undefined;
 let swell: OscillatorNode | undefined;
+let music: HarborMusic | undefined;
 export function harborAudio(playing: boolean) {
   inHarbor = playing;
   syncAmbience();
 }
 function syncAmbience() {
-  if (!inHarbor || !sound || document.hidden) {
+  if (!sound || document.hidden || !unlocked || !window.AudioContext) {
+    music?.stop();
     surf?.stop();
     swell?.stop();
     surf = undefined;
     swell = undefined;
     return;
+  }
+  try {
+    audio ??= new AudioContext();
+    void audio.resume().catch(() => {});
+    music ??= new HarborMusic(audio);
+    music.play(inHarbor ? 0.075 : 0.11);
+  } catch {
+    /* Audio is optional. */
   }
   if (surf || !window.AudioContext) return;
   try {
