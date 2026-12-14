@@ -17,11 +17,16 @@ const AMOUNT = parseEther(process.env.FAUCET_AMOUNT_ETH ?? '0.003');
 /** Only wallets holding less than this get topped up. */
 const LOW = parseEther('0.001');
 
-// Social logins and external wallets are signed by different Web3Auth issuers.
-const ISSUERS = {
-  'https://api-auth.web3auth.io': createRemoteJWKSet(new URL('https://api-auth.web3auth.io/jwks')),
-  'https://authjs.web3auth.io': createRemoteJWKSet(new URL('https://authjs.web3auth.io/jwks')),
-} as const;
+// Social logins and external wallets are signed by different Web3Auth issuers
+// (https://api-auth.web3auth.io and https://authjs.web3auth.io, keys at <issuer>/jwks). Other Web3Auth hosts
+// (for example on devnet, or the older openlogin.com) are accepted the same way, but only over https on those domains.
+const TRUSTED = /^https:\/\/([a-z0-9-]+\.)*(web3auth\.io|openlogin\.com)$/;
+const keySets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
+function keysFor(iss: string) {
+  if (!TRUSTED.test(iss)) return undefined;
+  if (!keySets.has(iss)) keySets.set(iss, createRemoteJWKSet(new URL(iss + '/jwks')));
+  return keySets.get(iss);
+}
 
 interface TokenWallet {
   type?: string;
@@ -35,9 +40,14 @@ const json = (body: unknown, status = 200) =>
 
 async function verify(idToken: string, clientId: string): Promise<JWTPayload> {
   const [, payload] = idToken.split('.');
-  const iss = JSON.parse(Buffer.from(payload ?? '', 'base64url').toString() || '{}').iss as string;
-  const keys = ISSUERS[iss as keyof typeof ISSUERS];
-  if (!keys) throw new Error('Unknown token issuer');
+  let iss = '';
+  try {
+    iss = String(JSON.parse(Buffer.from(payload ?? '', 'base64url').toString()).iss ?? '');
+  } catch {
+    throw new Error('The sign-in token is not a JWT');
+  }
+  const keys = keysFor(iss.replace(/\/$/, ''));
+  if (!keys) throw new Error('Unknown token issuer "' + iss.slice(0, 80) + '"');
   const { payload: claims } = await jwtVerify(idToken, keys, { algorithms: ['ES256'], issuer: iss, audience: clientId });
   return claims;
 }
