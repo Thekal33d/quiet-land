@@ -30,13 +30,25 @@ function noticeArt(art: NoticeArt) {
   return typeof art === 'number' ? plotArt(art) : `<i class="piece ${art}" aria-hidden="true"></i>`;
 }
 
-function showNotice(label: string, title: string, detail: string, art: NoticeArt, kind: string) {
+const NOTICE_MS = 7500;
+
+function showNotice(label: string, title: string, detail: string, art: NoticeArt, kind: string, seat = -1) {
   const slip = document.createElement('div');
   slip.className = 'toast dispatch ' + kind;
-  slip.innerHTML = `${noticeArt(art)}<div><span class="dispatch-label">${esc(label)}</span><strong>${esc(title)}</strong><small>${esc(detail)}</small></div>`;
+  slip.style.setProperty('--life', NOTICE_MS + 'ms');
+  const badge = seat >= 0 ? `<i class="portrait portrait-${seat} dispatch-who" aria-hidden="true"></i>` : '';
+  slip.innerHTML = `<span class="dispatch-art">${noticeArt(art)}${badge}</span><div><span class="dispatch-label">${esc(label)}</span><strong>${esc(title)}</strong><small>${esc(detail)}</small></div><i class="dispatch-life" aria-hidden="true"></i>`;
   $('toasts').prepend(slip);
-  while ($('toasts').children.length > 2) $('toasts').lastElementChild?.remove();
-  window.setTimeout(() => slip.remove(), 5500);
+  while ($('toasts').children.length > 3) $('toasts').lastElementChild?.remove();
+  window.setTimeout(() => {
+    slip.classList.add('leaving');
+    window.setTimeout(() => slip.remove(), reduceMotion ? 0 : 320);
+  }, NOTICE_MS);
+}
+
+/** A public card for a rival's move: where they went is public, whether they bought stays sealed. */
+export function rivalMove(name: string, steps: number, plot: number, seat: number) {
+  showNotice('Across town', name + ' → ' + NAMES[plot], `Walked ${steps} ${steps === 1 ? 'step' : 'steps'} · any purchase stays sealed`, plot, 'rival', seat);
 }
 
 export function privateNotice(label: string, title: string, detail: string, art: NoticeArt, kind = '') {

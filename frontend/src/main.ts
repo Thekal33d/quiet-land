@@ -4,6 +4,7 @@ import './selections.css';
 import './tabletop.css';
 import './folios.css';
 import './motion.css';
+import './working.css';
 import { lessonCard, suggestedDeed, tutorialStep, type Lesson } from './ui/tutorial';
 import { dealHand, dispatchDeed } from './ui/motion';
 import { openPropertyPicker, plotArt } from './ui/property-picker';
@@ -14,7 +15,7 @@ import type { Engine, GameEvent, View } from './engine/types';
 import { NAMES, PRICE, RENT, RAID_FEE, SEAT_STYLE, START_CASH, buyable } from './rules';
 import type { World } from './scene/world';
 import { setupPresentation, chime, harborAudio, preference, remember, icon } from './ui/presentation';
-import { clearFeed, feed, flash, fmt, plotFeedback, privateNotice, renderSeats, renderTags, toast, type PickState } from './ui/hud';
+import { clearFeed, feed, flash, fmt, plotFeedback, privateNotice, renderSeats, renderTags, rivalMove, toast, type PickState } from './ui/hud';
 
 const $ = (id: string) => document.getElementById(id);
 const panel = $('panel')!;
@@ -25,6 +26,16 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 let engine: Engine | null = null;
 let wallet: Wallet | null = null;
 let busy = ''; // non-empty while a move is being sealed / animated
+/** Latest progress line while busy, and when the wait began (for the elapsed timer). */
+let busyNote = '';
+let busyAt = 0;
+let busyStage = -1; // index into SEAL_STAGES while an on-chain move is in flight
+const SEAL_STAGES = ['Encrypt', 'Sign', 'Confirm', 'Reveal'];
+const STAGE_OF: Record<string, number> = {
+  'Sealing your move…': 0,
+  'Confirm the transaction in your wallet': 1,
+  'Sealed move sent · waiting for the block': 2,
+};
 /** Signed in through Web3Auth, so the game's faucet can top the wallet up. */
 let viaEmail = false;
 /** The connected wallet holds too little Sepolia ETH to play, and why the faucet didn't help (if it was asked). */
@@ -137,9 +148,14 @@ async function onEvent(e: GameEvent) {
       world?.placePawns(v.pos);
       chime([330, 392, 523]);
       break;
-    case 'move':
+    case 'move': {
+      if (e.seat === v.me && busyStage >= 0) noteProgress('Opening your private result…', 3);
+      const dest = (e.from + e.steps) % NAMES.length;
+      if (e.seat !== v.me)
+        rivalMove(v.seats[e.seat].name, e.steps, dest, e.seat);
       await world?.walk(e.seat, e.from, e.steps);
       break;
+    }
     case 'salary':
       plotFeedback(0, '+' + fmt(e.amount), 'income');
       privateNotice('Town salary', '+' + fmt(e.amount) + ' coins', 'Collected at Town Square.', 'coin-pouch', 'up');
@@ -201,6 +217,7 @@ async function onEvent(e: GameEvent) {
     }
     case 'feed':
       feed(e.text);
+      if (busy || submitting) noteProgress(e.text);
       break;
     case 'error':
       toast(e.text, 'Nothing was sent', 'down');
@@ -233,6 +250,48 @@ function attach(e: Engine) {
   world?.placePawns(e.view().pos);
   render();
 }
+
+// ---------- working state ----------
+
+/** Show a progress line in the open working card (and advance the on-chain move stepper). */
+function noteProgress(text: string, stage = STAGE_OF[text]) {
+  busyNote = text;
+  if (stage !== undefined && stage > busyStage) busyStage = stage;
+  const card = panel.querySelector('.working');
+  if (!card) return;
+  card.querySelector('.working-note')!.textContent = text;
+  card.querySelectorAll('.working-steps li').forEach((li, i) => {
+    li.className = i < busyStage ? 'done' : i === busyStage ? 'now' : '';
+  });
+}
+
+function startWork(label: string, stages = false) {
+  busy = label;
+  busyNote = '';
+  busyAt = Date.now();
+  busyStage = stages ? 0 : -1;
+}
+
+function workingCard(title: string) {
+  if (!busyAt) busyAt = Date.now();
+  const steps = busyStage >= 0
+    ? `<ol class="working-steps">${SEAL_STAGES.map((n, i) => `<li class="${i < busyStage ? 'done' : i === busyStage ? 'now' : ''}"><span>${n}</span></li>`).join('')}</ol>`
+    : '';
+  const chain = engine?.kind === 'chain' || !engine;
+  return `<div class="working"><span class="working-seal" aria-hidden="true"><i class="ring"></i><i class="ring r2"></i><i class="piece wax"></i></span><div class="working-body">
+    <span class="eyebrow">${chain ? 'Sepolia · encrypted with Zama' : 'Practice table'}</span>
+    <h2>${esc(title)}</h2>${steps}
+    <p><span class="working-note">${esc(busyNote || (chain ? 'Talking to the chain…' : ''))}</span> <span class="elapsed" data-since="${busyAt}"></span></p>
+  </div></div>`;
+}
+
+// Tick the elapsed counter of an open working card without re-rendering.
+window.setInterval(() => {
+  const el = panel.querySelector<HTMLElement>('.working .elapsed');
+  if (!el) return;
+  const s = Math.floor((Date.now() - Number(el.dataset.since)) / 1000);
+  el.textContent = s >= 2 ? s + 's' : '';
+}, 500);
 
 // ---------- render ----------
 
@@ -278,26 +337,33 @@ function render() {
   if (!world) $('camera-controls')!.hidden = true;
   $('retry-harbor')!.hidden = !webglFailed;
   $('table-mode')!.textContent = engine?.kind === 'local' ? 'Practice' : 'Sepolia';
+  if (!busy && !submitting) {
+    busyAt = 0;
+    busyStage = -1;
+    busyNote = '';
+  }
   const v = view();
   renderLedger(v);
   if (v.phase === 'playing' && world) announceRound(v.round);
   const planning = Boolean(engine && !busy && !submitting && v.phase === 'playing' && v.seat === v.me);
-  panel.dataset.state = planning ? 'plan' : !engine || v.phase === 'lobby' || v.phase === 'end' ? 'sheet' : 'watch';
+  const working = Boolean(busy) || (Boolean(engine) && v.phase === 'playing' && v.seat === v.me && submitting);
+  panel.dataset.state = planning ? 'plan' : working && engine ? 'watch' : !engine || v.phase === 'lobby' || v.phase === 'end' ? 'sheet' : 'watch';
+  panel.toggleAttribute('data-working', working);
   $('table')!.dataset.phase = v.phase;
   paintHud();
   const focus = panel.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
   let h = '';
-  if (busy) h = `<h2>${esc(busy)}</h2>`;
+  if (busy) h = workingCard(busy);
   else if (!engine) h = homePanel();
   else if (v.phase === 'lobby') h = waitingRoom(v);
   else if (v.phase === 'playing' && v.seat === v.me && !submitting) h = planPanel(v);
-  else if (v.phase === 'playing' && v.seat === v.me) h = '<h2>Resolving your move…</h2>';
+  else if (v.phase === 'playing' && v.seat === v.me) h = workingCard('Resolving your move…');
   else if (v.phase === 'playing') {
     const s = v.seats[v.seat];
     const note = v.canSkip
       ? 'Their time is up. Anyone may move this seat on: it walks one stop and buys nothing.'
       : engine.kind === 'chain' && s.bot ? 'Waiting for the operator to move this seat.' : 'Watch where they land.';
-    h = `<i class="portrait portrait-${v.seat}" aria-hidden="true"></i><div><span class="eyebrow">Across town</span><h2>${esc(s.name)}’s turn</h2><p>${note}</p>${
+    h = `<span class="thinking"><i class="portrait portrait-${v.seat}" aria-hidden="true"></i></span><div><span class="eyebrow">Across town</span><h2>${esc(s.name)}’s turn<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></h2><p>${note}</p>${
       v.canSkip ? '<button class="go ghost" id="skip-seat">Skip this turn</button>' : ''
     }</div>`;
   } else if (v.phase === 'scoring') h = scoringPanel(v);
@@ -557,7 +623,7 @@ function bind() {
     });
   on('raidGo', async () => {
     const { raidPlot, raidWho } = ui;
-    busy = 'Raiding…';
+    startWork('Raiding…');
     render();
     await engine!.raid(raidPlot, raidWho);
     busy = '';
@@ -586,7 +652,7 @@ function bind() {
 }
 
 async function guard(label: string, fn: () => Promise<unknown>) {
-  busy = label;
+  startWork(label);
   homeMsg = '';
   render();
   try {
@@ -615,7 +681,7 @@ async function topUp() {
   if (!w) return;
   lowFunds = (await w.provider.getBalance(w.address)) < MIN_ETH;
   if (!lowFunds || !viaEmail) return;
-  busy = 'Sending you free Sepolia ETH…';
+  startWork('Sending you free Sepolia ETH…');
   render();
   try {
     const w3a = await import('./chain/web3auth');
@@ -697,7 +763,7 @@ async function sealMove() {
     recordingLessonTurn = true;
     lessonOutcome = 'You walked to the ' + NAMES[(v.pos[v.me] + steps) % NAMES.length] + '.';
   }
-  busy = engine!.kind === 'chain' ? 'Sealing your move…' : 'Sealed';
+  startWork(engine!.kind === 'chain' ? 'Sealing your move…' : 'Sealed', engine!.kind === 'chain');
   render();
   chime([196, 294]);
   await flash('Move sealed', '', 'wax');
@@ -710,6 +776,8 @@ async function sealMove() {
     recordingLessonTurn = false;
     submitting = false;
     busy = '';
+    busyStage = -1;
+    busyAt = 0;
     resetPick();
     render();
   }
