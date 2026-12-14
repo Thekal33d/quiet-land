@@ -191,7 +191,7 @@ function syncAmbience() {
     audio ??= new AudioContext();
     void audio.resume().catch(() => {});
     music ??= new HarborMusic(audio);
-    music.play(inHarbor ? 0.075 : 0.11);
+    music.play(inHarbor ? 0.6 : 0.85);
   } catch {
     /* Audio is optional. */
   }
