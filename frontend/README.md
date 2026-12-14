@@ -39,6 +39,15 @@ VITE_CHAIN_ID=31337 VITE_CONTRACT_ADDRESS=0x5FbDB2315678afecb367f032d93F642f6418
 
 ## Online play: what to know
 
+- **No wallet? Sign in with email.** With `VITE_WEB3AUTH_CLIENT_ID` set, the lobby offers Web3Auth (MetaMask Embedded
+  Wallets) sign-in. A new player whose wallet holds under 0.001 ETH gets 0.003 Sepolia ETH from `/api/faucet`, a Vercel
+  Function that verifies their Web3Auth identity token (ES256, Web3Auth's JWKS, issuer, and the client ID as audience)
+  before sending. Configure it with the server-side variables listed in `.env.example`.
+- **Gas is priced by the page**, from the latest block, because wallets suggested ~1,000 times Sepolia's real price.
+- **Moves are encrypted ahead.** Zama's SDK starts when the online table opens (about 40 s on Sepolia), and all seven
+  buy choices are encrypted in one shuffled input while the other seats play, so confirming a move doesn't wait for
+  the ~10 s input proof.
+
 - **Bot seats need the bot runner.** `fillWithBots` seats the operator, and only the operator can call `botTurn`.
   Run `npx hardhat bots --network <network>` in `../secret-empires` (see its README) while games are played.
   Without it, each bot seat waits out its 120 seconds and then anyone at the table can press **Skip this turn**

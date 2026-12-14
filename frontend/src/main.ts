@@ -8,7 +8,7 @@ import { lessonCard, suggestedDeed, tutorialStep, type Lesson } from './ui/tutor
 import { dealHand, dispatchDeed } from './ui/motion';
 import { openPropertyPicker, plotArt } from './ui/property-picker';
 import type { Wallet } from './engine/chain';
-import { CHAIN_ID, CONTRACT, chainReady } from './chain/config';
+import { CHAIN_ID, CONTRACT, WEB3AUTH_CLIENT_ID, chainReady } from './chain/config';
 import { LocalEngine, sleep } from './engine/local';
 import type { Engine, GameEvent, View } from './engine/types';
 import { NAMES, PRICE, RENT, RAID_FEE, SEAT_STYLE, START_CASH, buyable } from './rules';
@@ -343,10 +343,15 @@ function homePanel() {
   if (!chainReady())
     return `<div class="kicker">Online table</div><h2>Play on Sepolia</h2><p>${!CONTRACT ? 'Online tables open when a game contract is connected to this edition.' : 'Open this game in a browser with a wallet to join a Sepolia table.'} Practice is always available.</p><button class="go" id="back">Back to game room</button>`;
   const id = new URLSearchParams(location.search).get('game') ?? '';
-  if (!wallet)
-    return `<h2>Play on Sepolia</h2><p>Connect a wallet to create or join a table.${id ? ` You were invited to game <b>#${esc(id)}</b>.` : ''}</p>
+  if (!wallet) {
+    const email = WEB3AUTH_CLIENT_ID
+      ? `<button class="go" id="signin">Sign in with email or Google</button>`
+      : '';
+    const metamask = window.ethereum ? `<button class="go${email ? ' ghost' : ''}" id="connect">Connect MetaMask</button>` : '';
+    return `<h2>Play on Sepolia</h2><p>${email ? 'No wallet? Sign in with email or Google: you get a wallet and free test ETH to play.' : 'Connect a wallet to create or join a table.'}${id ? ` You were invited to game <b>#${esc(id)}</b>.` : ''}</p>
     ${homeMsg ? `<p class="err">${esc(homeMsg)}</p>` : ''}
-    <button class="go" id="connect">Connect wallet</button><button class="go ghost" id="back">Back</button>`;
+    ${email}${metamask}<button class="go ghost" id="back">Back</button>`;
+  }
   return `<h2>Play on Sepolia</h2><p>Connected as <b>${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)}</b> on chain ${CHAIN_ID}.</p>
     ${homeMsg ? `<p class="err">${esc(homeMsg)}</p>` : ''}
     <button class="go" id="create">Create a table</button>
@@ -465,6 +470,23 @@ function bind() {
     guard('Connecting wallet…', async () => {
       const { connectWallet } = await import('./engine/chain');
       wallet = await connectWallet();
+    }),
+  );
+  on('signin', () =>
+    guard('Signing in…', async () => {
+      const [w3a, { connectWallet }] = await Promise.all([import('./chain/web3auth'), import('./engine/chain')]);
+      wallet = await connectWallet(await w3a.signIn());
+      const w = wallet;
+      if ((await w.provider.getBalance(w.address)) < 1_000_000_000_000_000n) {
+        busy = 'Sending you free Sepolia ETH…';
+        render();
+        try {
+          const amount = await w3a.claimTestEth((hash) => w.provider.waitForTransaction(hash));
+          if (amount) toast(`${amount} Sepolia ETH received`, 'Free test ETH from the game, enough for several games');
+        } catch (err) {
+          homeMsg = 'Free test ETH is not available right now: ' + (err as Error).message;
+        }
+      }
     }),
   );
   on('create', () =>

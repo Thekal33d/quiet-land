@@ -26,13 +26,18 @@ export interface Wallet {
 }
 
 
-export async function connectWallet(): Promise<Wallet> {
-  const eth = window.ethereum;
-  if (!eth) throw new Error('No browser wallet found. Install MetaMask or another EIP-1193 wallet.');
+/** Connect MetaMask (the default) or another EIP-1193 provider, such as Web3Auth's, and move it to Sepolia. */
+export async function connectWallet(given?: Eip1193Provider): Promise<Wallet> {
+  const eth = given ?? window.ethereum;
+  if (!eth) throw new Error('No browser wallet found. Install MetaMask, or sign in with email.');
   await eth.request({ method: 'eth_requestAccounts' });
   const hex = '0x' + CHAIN_ID.toString(16);
-  if ((await eth.request({ method: 'eth_chainId' })) !== hex) {
-    await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: hex }] });
+  if (String(await eth.request({ method: 'eth_chainId' })).toLowerCase() !== hex) {
+    try {
+      await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: hex }] });
+    } catch (err) {
+      throw new Error(`This wallet is not on Sepolia and could not switch to it (${errText(err)}).`);
+    }
   }
   const provider = new BrowserProvider(eth);
   const signer = await provider.getSigner();

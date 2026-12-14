@@ -1,0 +1,90 @@
+// Vercel Function: gives a small amount of Sepolia ETH to players who signed in with Web3Auth
+// (MetaMask Embedded Wallets), so a new player can play without finding a faucet.
+//
+// POST /api/faucet  { idToken }  →  { status: 'sent' | 'funded', hash?, amount }
+//
+// The Web3Auth identity token is checked against Web3Auth's public keys, its issuer, and this project's
+// client ID (the audience), so only someone who really signed in to this game can claim, and only for the wallet
+// the token names. A wallet is topped up only while its balance is below LOW, so a claim can't be repeated to
+// pile up ETH. Environment: FAUCET_PRIVATE_KEY (a separate wallet, not the bot operator's), WEB3AUTH_CLIENT_ID,
+// optional SEPOLIA_RPC_URL, FAUCET_AMOUNT_ETH.
+
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
+import { computeAddress, formatEther, JsonRpcProvider, parseEther, Wallet } from 'ethers';
+
+const RPC = process.env.SEPOLIA_RPC_URL ?? 'https://ethereum-sepolia-rpc.publicnode.com';
+const AMOUNT = parseEther(process.env.FAUCET_AMOUNT_ETH ?? '0.003');
+/** Only wallets holding less than this get topped up. */
+const LOW = parseEther('0.001');
+
+// Social logins and external wallets are signed by different Web3Auth issuers.
+const ISSUERS = {
+  'https://api-auth.web3auth.io': createRemoteJWKSet(new URL('https://api-auth.web3auth.io/jwks')),
+  'https://authjs.web3auth.io': createRemoteJWKSet(new URL('https://authjs.web3auth.io/jwks')),
+} as const;
+
+interface TokenWallet {
+  type?: string;
+  public_key?: string;
+  address?: string;
+  curve?: string;
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+async function verify(idToken: string, clientId: string): Promise<JWTPayload> {
+  const [, payload] = idToken.split('.');
+  const iss = JSON.parse(Buffer.from(payload ?? '', 'base64url').toString() || '{}').iss as string;
+  const keys = ISSUERS[iss as keyof typeof ISSUERS];
+  if (!keys) throw new Error('Unknown token issuer');
+  const { payload: claims } = await jwtVerify(idToken, keys, { algorithms: ['ES256'], issuer: iss, audience: clientId });
+  return claims;
+}
+
+/** The wallet address the token vouches for: the app key's address for social logins, or the external wallet's. */
+function addressOf(claims: JWTPayload): string {
+  const wallets = (claims.wallets ?? []) as TokenWallet[];
+  const app = wallets.find((w) => w.type === 'web3auth_app_key' && w.public_key && (w.curve ?? 'secp256k1') === 'secp256k1');
+  if (app?.public_key) return computeAddress('0x' + app.public_key.replace(/^0x/, ''));
+  const ext = wallets.find((w) => w.type === 'ethereum' && w.address);
+  if (ext?.address) return ext.address;
+  throw new Error('The token names no Ethereum wallet');
+}
+
+export async function POST(request: Request): Promise<Response> {
+  const key = process.env.FAUCET_PRIVATE_KEY;
+  const clientId = process.env.WEB3AUTH_CLIENT_ID;
+  if (!key || !clientId) return json({ error: 'The faucet is not configured.' }, 503);
+
+  let idToken: string;
+  try {
+    ({ idToken } = (await request.json()) as { idToken: string });
+    if (typeof idToken !== 'string' || idToken.length > 8192) throw new Error();
+  } catch {
+    return json({ error: 'Send { idToken }.' }, 400);
+  }
+
+  let to: string;
+  try {
+    to = addressOf(await verify(idToken, clientId));
+  } catch (err) {
+    return json({ error: 'Sign-in could not be verified: ' + (err as Error).message }, 401);
+  }
+
+  const provider = new JsonRpcProvider(RPC, 11155111, { staticNetwork: true });
+  const balance = await provider.getBalance(to);
+  if (balance >= LOW) return json({ status: 'funded', address: to, balance: formatEther(balance) });
+
+  const faucet = new Wallet(key.startsWith('0x') ? key : '0x' + key, provider);
+  const block = await provider.getBlock('latest');
+  const tip = 10_000_000n; // 0.01 gwei, as in the game client
+  const base = block?.baseFeePerGas ?? 1_000_000_000n;
+  try {
+    const tx = await faucet.sendTransaction({ to, value: AMOUNT, maxPriorityFeePerGas: tip, maxFeePerGas: base * 2n + tip });
+    return json({ status: 'sent', address: to, hash: tx.hash, amount: formatEther(AMOUNT) });
+  } catch (err) {
+    const low = (await provider.getBalance(faucet.address)) < AMOUNT;
+    return json({ error: low ? 'The faucet is empty. Please tell the game’s team.' : (err as Error).message }, 503);
+  }
+}
