@@ -4,7 +4,7 @@
 
 import { BrowserProvider, Contract, type Eip1193Provider, type EventLog, type JsonRpcSigner } from 'ethers';
 import { ABI, STATUS } from '../chain/abi';
-import { encryptOffset, publicDecrypt, userDecrypt } from '../chain/fhe';
+import { publicDecrypt, sealOffsets, type SealedOffsets, userDecrypt, warmFhe } from '../chain/fhe';
 import { NAMES, PLOTS, ROUNDS, SEAT_STYLE, SEATS } from '../rules';
 import type { Engine, Final, GameEvent, Listener, Phase, View } from './types';
 
@@ -40,8 +40,25 @@ export async function connectWallet(): Promise<Wallet> {
   return { eth, provider, signer, address, contract: new Contract(CONTRACT, ABI as never, signer) };
 }
 
+/**
+ * Sepolia's base fee is a fraction of a gwei, but wallets often price gas far above it: MetaMask asked 1.5 gwei,
+ * about 1,000 times the market, so one move cost 0.0075 ETH instead of 0.00005. Price every transaction from the
+ * latest block instead: twice the base fee plus a small tip, which still gets into the next block.
+ */
+const TIP = 10_000_000n; // 0.01 gwei
+export async function fees(w: Wallet): Promise<{ maxFeePerGas?: bigint; maxPriorityFeePerGas?: bigint }> {
+  try {
+    const block = await w.provider.getBlock('latest');
+    const base = block?.baseFeePerGas;
+    if (base == null) return {};
+    return { maxPriorityFeePerGas: TIP, maxFeePerGas: base * 2n + TIP };
+  } catch {
+    return {}; // let the wallet decide
+  }
+}
+
 export async function createGame(w: Wallet): Promise<string> {
-  const tx = await w.contract.createGame();
+  const tx = await w.contract.createGame(await fees(w));
   const rc = await tx.wait();
   for (const log of rc.logs) {
     try {
@@ -55,11 +72,11 @@ export async function createGame(w: Wallet): Promise<string> {
 }
 
 export async function joinGame(w: Wallet, id: string) {
-  await (await w.contract.join(id)).wait();
+  await (await w.contract.join(id, await fees(w))).wait();
 }
 
 export async function fillWithBots(w: Wallet, id: string) {
-  await (await w.contract.fillWithBots(id)).wait();
+  await (await w.contract.fillWithBots(id, await fees(w))).wait();
 }
 
 interface Raw {
@@ -116,6 +133,8 @@ export class ChainEngine implements Engine {
   private lastIncome = 0;
   private handles: string[] = [];
   private pendingBuy = -1;
+  /** My next move's encrypted buy choices, prepared in the background. */
+  private sealed?: Promise<SealedOffsets>;
   private timer = 0;
   private alive = true;
   private ticking = false;
@@ -135,9 +154,23 @@ export class ChainEngine implements Engine {
     e.raw = await readGame(w, gameId, e.lastBlock);
     if (STATUS[e.raw.status] === 'None') throw new Error(`Game ${gameId} does not exist`);
     e.locateMe();
+    warmFhe();
+    e.prepareSeal();
     e.timer = window.setInterval(() => void e.tick(), POLL_MS);
     void e.tick();
     return e;
+  }
+
+  /** Encrypt the next move's choices now, if I have a seat in a game that is still being played. */
+  private prepareSeal() {
+    const seated = this.raw.players.some((p) => p.toLowerCase() === this.w.address.toLowerCase());
+    if (!seated || !['Lobby', 'Playing'].includes(STATUS[this.raw.status])) return;
+    const batch = sealOffsets(CONTRACT, this.w.address);
+    this.sealed = batch;
+    batch.catch((err) => {
+      console.warn('pre-encryption failed', err);
+      if (this.sealed === batch) this.sealed = undefined;
+    });
   }
 
   subscribe(fn: Listener) {
@@ -211,11 +244,16 @@ export class ChainEngine implements Engine {
   async takeTurn(steps: number, buyOffset: number) {
     const from = this.raw.pos[this.me];
     this.pendingBuy = buyOffset ? (from + buyOffset) % PLOTS : -1;
+    // Usually ready already; if not, this waits for the encryption that is under way.
+    if (!this.sealed) this.prepareSeal();
+    const batch = this.sealed;
+    this.sealed = undefined; // a batch serves one move only
     try {
-      await this.emit({ t: 'feed', text: 'Encrypting your move…' });
-      const { handle, proof } = await encryptOffset(this.w.eth, CONTRACT, this.w.address, buyOffset);
+      if (!batch) throw new Error('Could not start encrypting your move.');
+      await this.emit({ t: 'feed', text: 'Sealing your move…' });
+      const { handles, proof } = await batch;
       await this.emit({ t: 'feed', text: 'Confirm the transaction in your wallet' });
-      const tx = await this.w.contract.takeTurn(this.gameId, steps, handle, proof);
+      const tx = await this.w.contract.takeTurn(this.gameId, steps, handles.get(buyOffset)!, proof, await fees(this.w));
       await this.emit({ t: 'feed', text: 'Sealed move sent · waiting for the block' });
       await tx.wait();
       await this.tick(true);
@@ -223,13 +261,15 @@ export class ChainEngine implements Engine {
       this.pendingBuy = -1;
       await this.emit({ t: 'error', text: errText(err) });
       await this.emit({ t: 'state' });
+    } finally {
+      this.prepareSeal();
     }
   }
 
   /** Raids happen before moving. The verdict arrives through the Raid log, like anyone else's raid. */
   async raid(plot: number, accused: number) {
     try {
-      const tx = await this.w.contract.raid(this.gameId, plot, this.global(accused));
+      const tx = await this.w.contract.raid(this.gameId, plot, this.global(accused), await fees(this.w));
       await tx.wait();
       await this.tick(true);
     } catch (err) {
@@ -238,7 +278,7 @@ export class ChainEngine implements Engine {
   }
 
   async skip() {
-    await (await this.w.contract.skipTurn(this.gameId)).wait();
+    await (await this.w.contract.skipTurn(this.gameId, await fees(this.w))).wait();
     await this.tick(true);
   }
 
@@ -251,17 +291,17 @@ export class ChainEngine implements Engine {
     for (let s = 0; s < SEATS; s++) {
       if ((await this.readEnd()).scored & (1 << s)) continue;
       await this.emit({ t: 'feed', text: `Sealing score ${s + 1} of 4…` });
-      await raced(async () => (await c.computeScore(this.gameId, s)).wait(), 'AlreadyScored');
+      await raced(async () => (await c.computeScore(this.gameId, s, await fees(this.w))).wait(), 'AlreadyScored');
     }
     if (!(await this.readEnd()).revealed) {
       await this.emit({ t: 'feed', text: 'Opening the scores and deeds…' });
-      await raced(async () => (await c.reveal(this.gameId)).wait(), 'AlreadyFinalized');
+      await raced(async () => (await c.reveal(this.gameId, await fees(this.w))).wait(), 'AlreadyFinalized');
     }
     if (!(await this.readEnd()).finalized) {
       await this.emit({ t: 'feed', text: 'Decrypting with Zama’s proof…' });
       const handles = [...(await c.getRevealHandles(this.gameId))] as string[];
       const { abi, proof } = await retry(() => publicDecrypt(this.w.eth, handles));
-      await raced(async () => (await c.finalize(this.gameId, abi, proof)).wait(), 'AlreadyFinalized');
+      await raced(async () => (await c.finalize(this.gameId, abi, proof, await fees(this.w))).wait(), 'AlreadyFinalized');
     }
     await this.tick(true);
   }

@@ -5,3 +5,7 @@ export const LOCAL_CHAIN_ID = 31337;
 export const RPC_URL = (import.meta.env.VITE_RPC_URL as string | undefined) ?? 'http://127.0.0.1:8545';
 
 export const chainReady = () => Boolean(CONTRACT && window.ethereum);
+/** Read-only RPC for Zama's SDK, so it can start before a wallet is connected. */
+export const READ_RPC =
+  (import.meta.env.VITE_READ_RPC_URL as string | undefined) ??
+  (CHAIN_ID === LOCAL_CHAIN_ID ? RPC_URL : 'https://ethereum-sepolia-rpc.publicnode.com');

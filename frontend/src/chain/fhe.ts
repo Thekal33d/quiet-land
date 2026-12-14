@@ -3,20 +3,29 @@
 
 import type { FhevmInstance } from '@zama-fhe/relayer-sdk/web';
 import type { Eip1193Provider, JsonRpcSigner } from 'ethers';
-import { CHAIN_ID, LOCAL_CHAIN_ID, RPC_URL } from './config';
+import { CHAIN_ID, CONTRACT, LOCAL_CHAIN_ID, READ_RPC, RPC_URL } from './config';
 
 let instance: Promise<FhevmInstance> | null = null;
 
-export function fhe(provider: Eip1193Provider): Promise<FhevmInstance> {
-  instance ??= CHAIN_ID === LOCAL_CHAIN_ID ? localMock() : relayer(provider);
+/**
+ * The SDK takes about 40 s to start on Sepolia (it downloads the network's public keys), so the page starts it
+ * as soon as someone opens the online table, from a read-only RPC, before any wallet is connected.
+ */
+export function fhe(_provider?: Eip1193Provider): Promise<FhevmInstance> {
+  instance ??= CHAIN_ID === LOCAL_CHAIN_ID ? localMock() : relayer();
   instance.catch(() => (instance = null));
   return instance;
 }
 
-async function relayer(provider: Eip1193Provider) {
+/** Start the SDK in the background. Safe to call often. */
+export function warmFhe() {
+  if (CONTRACT) fhe().catch((err) => console.warn('FHE warm-up failed', err));
+}
+
+async function relayer() {
   const sdk = await import('@zama-fhe/relayer-sdk/web');
   await sdk.initSDK();
-  return sdk.createInstance({ ...sdk.SepoliaConfig, network: provider });
+  return sdk.createInstance({ ...sdk.SepoliaConfig, network: READ_RPC });
 }
 
 /**
@@ -62,13 +71,32 @@ async function localMock(): Promise<FhevmInstance> {
   return mock as unknown as FhevmInstance;
 }
 
-/** Encrypt the buy offset (0 = no buy, 1..6 = plots ahead) for `takeTurn`. */
-export async function encryptOffset(provider: Eip1193Provider, contract: string, user: string, offset: number) {
-  const inst = await fhe(provider);
+/** One move's encrypted buy choices: offset (0 = no buy, 1..6 = plots ahead) → its handle, plus the shared proof. */
+export interface SealedOffsets {
+  handles: Map<number, Uint8Array>;
+  proof: Uint8Array;
+}
+
+/**
+ * Encrypting an input takes about 10 s on Sepolia (the zero-knowledge proof), so the page encrypts every possible
+ * choice ahead of time, while the other seats play, and the move is ready the moment the player confirms it.
+ * All 7 values share one proof. A handle records its position in the input, so the values go in a fresh random
+ * order: the position of the handle sent with `takeTurn` says nothing about the choice. Use a batch for one move
+ * only, then discard it.
+ */
+export async function sealOffsets(contract: string, user: string): Promise<SealedOffsets> {
+  const inst = await fhe();
+  const order = [0, 1, 2, 3, 4, 5, 6];
+  const rand = new Uint32Array(order.length);
+  crypto.getRandomValues(rand);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = rand[i] % (i + 1);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
   const input = inst.createEncryptedInput(contract, user);
-  input.add8(offset);
+  for (const v of order) input.add8(v);
   const { handles, inputProof } = await input.encrypt();
-  return { handle: handles[0], proof: inputProof };
+  return { handles: new Map(order.map((v, i) => [v, handles[i]])), proof: inputProof };
 }
 
 const ZERO = '0x' + '0'.repeat(64);

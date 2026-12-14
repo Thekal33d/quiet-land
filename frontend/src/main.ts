@@ -786,6 +786,8 @@ document.addEventListener('keydown', (e) => {
 });
 on('practice', startPractice);
 on('toChain', () => {
+  // Zama's SDK takes ~40 s to start on Sepolia: begin while the player is still in the lobby.
+  if (CONTRACT) void import('./chain/fhe').then((m) => m.warmFhe());
   atHome = false;
   render();
   window.scrollTo(0, 0);

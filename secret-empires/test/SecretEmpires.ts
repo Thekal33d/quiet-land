@@ -240,6 +240,21 @@ describe("SecretEmpires (mock FHEVM)", function () {
       await expectMatchesModel();
     });
 
+    it("1b. the web client's shuffled 7-choice input buys the chosen plot", async function () {
+      // The page encrypts offsets 0..6 in one input, in a random order, and sends only the chosen handle.
+      const order = [4, 0, 6, 2, 1, 5, 3];
+      const input = fhevm.createEncryptedInput(addr, p[0].address);
+      for (const v of order) input.add8(v);
+      const enc = await input.encrypt();
+      const handle = enc.handles[order.indexOf(2)];
+      await (await c.connect(p[0]).takeTurn(gameId, 3, handle, enc.inputProof)).wait();
+      m.apply(0, 3, 2);
+      const s = await seatState(0);
+      expect(s.deeds).to.eq(1 << 2);
+      expect(s.bal).to.eq(740);
+      await expectMatchesModel();
+    });
+
     it("2. buying an owned plot, buying without cash, and not buying change nothing", async function () {
       await play(0, 3, 1); // seat 0 buys Bakery (plot 1)
       await play(1, 2, 1); // seat 1 tries the Bakery: already owned
