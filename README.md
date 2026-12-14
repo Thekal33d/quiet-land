@@ -11,6 +11,7 @@ Entry for the Zama Developer Program, Mainnet Season 5: Confidential Gaming.
 
 | | |
 |---|---|
+| **Play** | **[quietlands.vercel.app](https://quietlands.vercel.app)**: practice against bots in the browser, or an online table on Sepolia with MetaMask |
 | Contract (Sepolia) | [`0x1eddDf3Ca46b7BeD10aDE9a2ae314157b6f59Fe4`](https://sepolia.etherscan.io/address/0x1eddDf3Ca46b7BeD10aDE9a2ae314157b6f59Fe4), source verified on [Sourcify](https://sourcify.dev/#/lookup/0x1eddDf3Ca46b7BeD10aDE9a2ae314157b6f59Fe4) |
 | Bot operator | [`0xe5fAFc68e52616B964907659dBcbe20825d46083`](https://sepolia.etherscan.io/address/0xe5fAFc68e52616B964907659dBcbe20825d46083) |
 | Two full games on Sepolia | Every transaction, with gas and HCU: [`secret-empires/docs/sepolia-measurements.md`](secret-empires/docs/sepolia-measurements.md) |
@@ -245,8 +246,9 @@ cp .env.example .env    # set VITE_CONTRACT_ADDRESS=0x1eddDf3Ca46b7BeD10aDE9a2ae
 npm run dev
 ```
 
+The live build is at [quietlands.vercel.app](https://quietlands.vercel.app) (Vercel, root directory `frontend`).
 Practice works without a wallet. **Play on Sepolia** needs MetaMask (or another EIP-1193 wallet) on Sepolia, and
-the bot runner running if the table has bots. Browser playtests: `npm run playtest` (practice, at desktop and phone
+the bot runner running if the table has bots (it runs on a server for the live site). Browser playtests: `npm run playtest` (practice, at desktop and phone
 sizes) and `npm run playtest:chain` (a full online game against the real contract on a local Hardhat node).
 
 ## How it scales
