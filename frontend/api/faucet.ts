@@ -22,24 +22,28 @@ const LOW = parseEther('0.001');
 // (for example on devnet, or the older openlogin.com) are accepted the same way, but only over https on those domains.
 const TRUSTED = /^https:\/\/([a-z0-9-]+\.)*(web3auth\.io|openlogin\.com)$/;
 const keySets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
-// The SDK's own identity token (getAuthTokenInfo) names its issuer as the bare "web3auth.io". It is signed by keys
-// published at api-auth.web3auth.io (mainnet) or api-develop-auth.web3auth.io (which also carries a devnet key), so
-// a key is looked up in each, in turn, by the token's key id.
+// The SDK's own identity token (getAuthTokenInfo) names its issuer as the bare "web3auth.io". Its signing key is
+// published by Web3Auth's citadel service (seen for sapphire_devnet); the auth servers' sets are checked as well.
+// A key is looked up in each set, in turn, by the token's key id.
 const BARE: Record<string, string[]> = {
-  'web3auth.io': ['https://api-auth.web3auth.io', 'https://api-develop-auth.web3auth.io'],
+  'web3auth.io': [
+    'https://api.web3auth.io/citadel-service/.well-known/jwks.json',
+    'https://api-auth.web3auth.io/jwks',
+    'https://api-develop-auth.web3auth.io/jwks',
+  ],
 };
-function remote(host: string) {
-  if (!keySets.has(host)) keySets.set(host, createRemoteJWKSet(new URL(host + '/jwks')));
-  return keySets.get(host)!;
+function remote(url: string) {
+  if (!keySets.has(url)) keySets.set(url, createRemoteJWKSet(new URL(url)));
+  return keySets.get(url)!;
 }
 function keysFor(iss: string): JWTVerifyGetKey | undefined {
-  const hosts = (BARE[iss] ?? [iss]).filter((h) => TRUSTED.test(h));
-  if (!hosts.length) return undefined;
+  const urls = BARE[iss] ?? (TRUSTED.test(iss) ? [iss + '/jwks'] : []);
+  if (!urls.length) return undefined;
   return async (header, token) => {
     let last: unknown;
-    for (const host of hosts) {
+    for (const url of urls) {
       try {
-        return await remote(host)(header, token);
+        return await remote(url)(header, token);
       } catch (err) {
         last = err;
         if ((err as { code?: string }).code !== 'ERR_JWKS_NO_MATCHING_KEY') throw err;
