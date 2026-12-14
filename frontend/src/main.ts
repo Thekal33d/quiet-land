@@ -48,6 +48,7 @@ const STAGE_OF: Record<string, number> = {
 let viaEmail = false;
 /** The connected wallet holds too little Sepolia ETH to play, and why the faucet didn't help (if it was asked). */
 let lowFunds = false;
+let ethBalance = ''; // the connected wallet's Sepolia ETH, for display
 let faucetMsg = '';
 const MIN_ETH = 1_000_000_000_000_000n; // 0.001 ETH, the faucet's own threshold
 
@@ -424,22 +425,36 @@ function homePanel() {
   if (!chainReady())
     return `<div class="kicker">Online table</div><h2>Play on Sepolia</h2><p>${!CONTRACT ? 'Online tables open when a game contract is connected to this edition.' : 'Open this game in a browser with a wallet to join a Sepolia table.'} Practice is always available.</p><button class="go" id="back">Back to game room</button>`;
   const id = new URLSearchParams(location.search).get('game') ?? '';
+  const stage = !wallet ? 0 : lowFunds ? 1 : 2;
+  const steps = `<ol class="onboard" aria-label="Getting started">${['Sign in', 'Free test ETH', 'Play'].map((n, i) =>
+    `<li class="${i < stage ? 'done' : i === stage ? 'now' : ''}"><i>${i < stage ? '✓' : i + 1}</i>${n}</li>`).join('')}</ol>`;
+  const err = homeMsg ? `<p class="err">${esc(homeMsg)}</p>` : '';
+  const back = `<button class="link-back" id="back">← Back to the harbor</button>`;
   if (!wallet) {
     const email = WEB3AUTH_CLIENT_ID
-      ? `<button class="go" id="signin">Sign in with email or Google</button>`
+      ? `<button class="go big" id="signin"><span>Sign in with email or Google<small>No wallet needed · free test ETH included</small></span></button>`
       : '';
-    const metamask = window.ethereum ? `<button class="go${email ? ' ghost' : ''}" id="connect">Connect MetaMask</button>` : '';
-    return `<h2>Play on Sepolia</h2><p>${email ? 'No wallet? Sign in with email or Google: you get a wallet and free test ETH to play.' : 'Connect a wallet to create or join a table.'}${id ? ` You were invited to game <b>#${esc(id)}</b>.` : ''}</p>
-    ${homeMsg ? `<p class="err">${esc(homeMsg)}</p>` : ''}
-    ${email}${metamask}<button class="go ghost" id="back">Back</button>`;
+    const metamask = window.ethereum ? `<button class="go${email ? ' ghost' : ' big'}" id="connect">I have MetaMask</button>` : '';
+    return `${steps}<h2>Play online</h2><p>Play bots or friends on Sepolia. Every purchase is encrypted with Zama, so no rival can see what you own.${id ? ` You were invited to game <b>#${esc(id)}</b>.` : ''}</p>
+    ${err}${email}${metamask}${back}`;
   }
-  return `<h2>Play on Sepolia</h2><p>Connected as <b>${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)}</b> on chain ${CHAIN_ID}.</p>
-    ${homeMsg ? `<p class="err">${esc(homeMsg)}</p>` : ''}
-    ${lowFunds ? `<p class="err">${esc(faucetMsg || 'This wallet has no Sepolia ETH yet, which every move needs.')}</p>${viaEmail ? '<button class="go" id="faucet">Get free test ETH</button>' : ''}` : ''}
-    ${lastTable() ? `<button class="go${lowFunds && viaEmail ? ' ghost' : ''}" id="continue">Continue game #${esc(lastTable())}</button>` : ''}
-    <button class="go ghost" id="create">Create a table</button>
-    <div class="joinrow"><input id="gid" inputmode="numeric" placeholder="Game number" value="${esc(id)}" aria-label="Game number"><button class="chip" id="join">Join</button><button class="chip" id="watch">Open</button></div>
-    <button class="go ghost" id="back">Back</button>`;
+  const who = `<p class="signed-in"><span class="dot"></span>Signed in · <b>${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)}</b>${ethBalance ? ` · ${ethBalance} test ETH` : ''}</p>`;
+  if (lowFunds)
+    return `${steps}<h2>One moment: gas money</h2>${who}<p>Every move is a Sepolia transaction, so your wallet needs a little test ETH. It's free and has no real value.</p>
+    ${err}${faucetMsg ? `<p class="err">${esc(faucetMsg)}</p>` : ''}
+    ${viaEmail ? '<button class="go big" id="faucet"><span>Get free test ETH<small>0.003 ETH, enough for several games</small></span></button>'
+      : '<p class="tiny">Get some from a Sepolia faucet (for example sepoliafaucet.com), then come back. Or sign in with email instead to get it free.</p><button class="go" id="recheck">I have test ETH now</button>'}
+    ${back}`;
+  const last = lastTable();
+  const invited = id && id !== last;
+  return `${steps}<h2>${invited ? `Join game #${esc(id)}` : 'Ready to play'}</h2>${who}${err}
+    ${invited ? `<button class="go big" id="join-invite"><span>Take a seat at #${esc(id)}<small>Your wallet confirms one transaction</small></span></button>` : ''}
+    ${last ? `<button class="go${invited ? ' ghost' : ' big'}" id="continue"><span>Continue game #${esc(last)}${invited ? '' : '<small>Back to your seat</small>'}</span></button>` : ''}
+    <button class="go${invited || last ? ' ghost' : ' big'}" id="quick"><span>Play now against 3 bots${invited || last ? '' : '<small>Starts right away · 2 quick confirmations</small>'}</span></button>
+    <button class="go ghost" id="create">Invite friends to a new table</button>
+    <details class="have-number"${id && !invited ? ' open' : ''}><summary>Have a game number?</summary>
+      <div class="joinrow"><input id="gid" inputmode="numeric" placeholder="Game number" value="${esc(id)}" aria-label="Game number"><button class="chip" id="join">Join</button><button class="chip" id="watch">Watch</button></div></details>
+    ${back}`;
 }
 
 function waitingRoom(v: View) {
@@ -497,7 +512,7 @@ function planPanel(v: View) {
     <div class="choices ${mode}">${mode === 'move' ? travel : mode === 'buy' ? hand : raidChoices(v)}</div>
     <div class="commit">${mode === 'raid' ? `<button class="seal-action" id="raidGo" ${ui.raidPlot < 1 || ui.raidWho < 0 ? 'disabled' : ''}>${icon('flag')} Raid · ${RAID_FEE} ${icon('coin')}</button>` : mode === 'buy' && !ui.steps ? `<button class="seal-action" id="pick-route"><i class="piece compass" aria-hidden="true"></i>Pick a route</button>` : `<button class="seal-action" id="seal" ${step === 3 ? 'data-guided="true"' : ''} ${!ui.steps || submitting ? 'disabled' : ''}><i class="piece wax" aria-hidden="true"></i>Seal move</button>`}
     <small>${mode === 'raid' ? (ui.raidWho >= 0 ? esc(v.seats[ui.raidWho].name) + ' · ' + NAMES[ui.raidPlot] + '. ' : '') + 'A miss costs up to 150 extra coins.' : summary}</small></div></div>
-    ${engine!.kind === 'chain' ? '<small class="chain-note">Sealing asks your wallet to sign the encrypted move.</small>' : ''}`;
+    ${engine!.kind === 'chain' ? `<small class="chain-note">${viaEmail ? 'Your game wallet signs the encrypted move for you.' : 'MetaMask asks you to approve the encrypted move.'}</small>` : ''}`;
 }
 
 /** On chain: after round 6 someone has to score each seat, reveal, then finalize with the decryption proof. */
@@ -573,6 +588,24 @@ function bind() {
     }),
   );
   on('join', () => openTable(true));
+  on('recheck', () => guard('Checking your balance…', readFunds));
+  on('join-invite', () => {
+    const gid = $('gid') as HTMLInputElement | null;
+    if (gid) gid.value = new URLSearchParams(location.search).get('game') ?? '';
+    openTable(true);
+  });
+  on('quick', () =>
+    guard('Setting up your table…', async () => {
+      await needFunds();
+      const { ChainEngine, createGame, fillWithBots } = await import('./engine/chain');
+      noteProgress('Creating the table (1 of 2)…');
+      const id = await createGame(wallet!);
+      rememberTable(id);
+      noteProgress('Seating three bots (2 of 2)…');
+      await fillWithBots(wallet!, id);
+      attach(await ChainEngine.open(wallet!, id));
+    }),
+  );
   on('continue', () => {
     const gid = $('gid') as HTMLInputElement | null;
     if (gid) gid.value = lastTable();
@@ -691,11 +724,19 @@ async function finishSignIn(provider: import('ethers').Eip1193Provider) {
   await topUp();
 }
 
+/** Read the wallet's balance: sets lowFunds and the shown amount. */
+async function readFunds() {
+  if (!wallet) return;
+  const wei = await wallet.provider.getBalance(wallet.address);
+  lowFunds = wei < MIN_ETH;
+  ethBalance = (Number(wei / 10_000_000_000_000n) / 100_000).toFixed(4).replace(/\.?0+$/, '') || '0';
+}
+
 /** Ask the faucet for test ETH when the wallet is nearly empty; keep any refusal on screen with a retry button. */
 async function topUp() {
   const w = wallet;
   if (!w) return;
-  lowFunds = (await w.provider.getBalance(w.address)) < MIN_ETH;
+  await readFunds();
   if (!lowFunds || !viaEmail) return;
   startWork('Sending you free Sepolia ETH…');
   render();
@@ -707,14 +748,15 @@ async function topUp() {
   } catch (err) {
     faucetMsg = 'Free test ETH did not arrive: ' + (err as Error).message;
   }
-  lowFunds = (await w.provider.getBalance(w.address)) < MIN_ETH;
+  await readFunds();
   if (lowFunds && !faucetMsg) faucetMsg = 'Free test ETH did not arrive yet. Try again in a moment.';
 }
 
 /** Every move costs gas: say so plainly instead of the wallet's "insufficient funds". */
 async function needFunds() {
   if (!wallet) return;
-  lowFunds = (await wallet.provider.getBalance(wallet.address)) < MIN_ETH;
+  await readFunds();
+  if (lowFunds && viaEmail) await topUp(); // claim it on the way instead of sending the player back
   if (lowFunds)
     throw new Error(
       viaEmail
@@ -753,6 +795,7 @@ async function resumeMetaMask() {
   if (!accounts?.length || wallet) return;
   const { connectWallet } = await import('./engine/chain');
   wallet = await connectWallet().catch(() => null);
+  if (wallet) await readFunds().catch(() => undefined);
   if (wallet) await reopenTable();
   render();
 }

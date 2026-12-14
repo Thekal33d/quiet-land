@@ -106,3 +106,73 @@
 #panel[data-state='sheet'] .working .eyebrow, #panel[data-state='sheet'] .working .elapsed { color: #8a6a3c; }
 #panel[data-state='sheet'] .working p { color: var(--soft); }
 #panel[data-state='sheet'] .working-steps li { color: #8d8a78; }
+
+/* ---------- onboarding (Online table panel) ---------- */
+.onboard { list-style: none; display: flex; gap: 6px; margin: -4px 0 14px; padding: 0; }
+.onboard li { flex: 1; display: flex; align-items: center; gap: 6px; padding-bottom: 7px; border-bottom: 3px solid #d9c9a4; font: 700 11px var(--sans); letter-spacing: .04em; color: #8d7c5c; }
+.onboard li i { display: grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 50%; font-style: normal; font-size: 11px; background: #e6d8b6; color: #7a6646; }
+.onboard li.done { color: #47683f; border-color: #7fa36f; }
+.onboard li.done i { background: #6f9a62; color: #fff; }
+.onboard li.now { color: var(--ink); border-color: #c98f35; }
+.onboard li.now i { background: linear-gradient(#f2c86f, #d39a3e); color: #2b2414; box-shadow: 0 0 0 3px #f3d38e66; }
+.signed-in { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; font-size: 13px; color: var(--soft); }
+.signed-in .dot { width: 8px; height: 8px; border-radius: 50%; background: #5c9a55; box-shadow: 0 0 0 3px #5c9a5533; }
+.go.big { min-height: 60px; font-size: 17px; margin-top: 12px; position: relative; overflow: hidden;
+  box-shadow: inset 0 -3px #b07d34, 0 6px 16px #6b4a1a44, 0 0 0 1px #c99a4d; }
+.go span { display: grid; gap: 2px; text-align: center; }
+.go small { font: 500 12px var(--sans); color: #5d4a2a; letter-spacing: 0; }
+.go.ghost small { color: var(--soft); }
+.go.big::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, #fff6 50%, transparent 60%) -150% 0 / 250% 100% no-repeat;
+  animation: cta-sheen 3.2s 1s ease-in-out infinite; }
+@keyframes cta-sheen { 0%, 55% { background-position: -150% 0; } 100% { background-position: 150% 0; } }
+.go:active:not(:disabled) { transform: translateY(1px); filter: brightness(.97); }
+.go.ghost { margin-top: 8px; }
+.link-back { display: block; margin: 14px auto 0; padding: 4px 8px; background: none; border: 0; color: #7a6646; font: 600 13px var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.have-number { margin-top: 10px; font-size: 13px; }
+.have-number summary { cursor: pointer; color: #6c5634; font-weight: 700; padding: 4px 0; }
+
+/* ---------- turn controls: bigger, clearer action keys ---------- */
+@media (min-width: 1001px) {
+  .command { grid-template-columns: minmax(200px, .95fr) minmax(0, 2.6fr) minmax(140px, .75fr); }
+}
+@media (min-width: 651px) and (max-width: 1000px) {
+  .command { grid-template-columns: 176px minmax(0, 1fr) 122px; }
+}
+@media (min-width: 651px) {
+  .orders { padding: 4px; gap: 3px; width: 100%; max-width: 100%; box-sizing: border-box; display: flex; }
+  .orders button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px 4px; font-size: 12px; letter-spacing: .02em; white-space: nowrap; }
+}
+.orders button { color: #efe4c6; }
+@media (max-width: 650px) {
+  .orders button { min-height: 34px; padding: 4px 8px; font-size: 11px; }
+}
+.orders button svg { width: 17px; height: 17px; }
+.orders button:not([aria-pressed='true']):not(:disabled):hover { background: #ffffff14; color: #fff1cc; }
+.orders button[aria-pressed='true'] { transform: translateY(-1px); box-shadow: inset 0 0 0 1px #ab8548, 0 3px 8px #0f282199, 0 0 0 2px #f3cf7c55; }
+.commit .seal-action { min-height: 58px; font-size: clamp(14px, 1.35vw, 19px); padding: 4px 14px; letter-spacing: .03em; }
+.commit .seal-action:not(:disabled) {
+  background: linear-gradient(#b0623b, #7d3e25);
+  box-shadow: inset 0 0 0 2px #703d27, inset 0 0 0 3px #e1b46f, 0 4px 14px #00000055, 0 0 0 0 #f2c46d88;
+  animation: seal-ready 1.8s ease-out infinite;
+}
+.commit .seal-action:not(:disabled):hover { filter: brightness(1.12); transform: translateY(-1px); }
+.commit .seal-action:not(:disabled):active { transform: translateY(1px); }
+@keyframes seal-ready {
+  0% { box-shadow: inset 0 0 0 2px #703d27, inset 0 0 0 3px #e1b46f, 0 4px 14px #00000055, 0 0 0 0 #f2c46d99; }
+  70%, 100% { box-shadow: inset 0 0 0 2px #703d27, inset 0 0 0 3px #e1b46f, 0 4px 14px #00000055, 0 0 0 12px #f2c46d00; }
+}
+.commit .seal-action:disabled { opacity: .8; cursor: not-allowed; }
+.commit > small { display: block; margin-top: 6px; font-size: 12px; }
+@media (max-width: 850px) {
+  .orders button svg { width: 13px; height: 13px; }
+  .commit .seal-action { min-height: 46px; }
+  .go.big { min-height: 54px; font-size: 16px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .orders button { min-height: 28px; padding: 2px 7px; }
+  .commit .seal-action { min-height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .go.big::after, .commit .seal-action:not(:disabled) { animation: none; }
+}
