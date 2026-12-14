@@ -474,19 +474,8 @@ function bind() {
   );
   on('signin', () =>
     guard('Signing in…', async () => {
-      const [w3a, { connectWallet }] = await Promise.all([import('./chain/web3auth'), import('./engine/chain')]);
-      wallet = await connectWallet(await w3a.signIn());
-      const w = wallet;
-      if ((await w.provider.getBalance(w.address)) < 1_000_000_000_000_000n) {
-        busy = 'Sending you free Sepolia ETH…';
-        render();
-        try {
-          const amount = await w3a.claimTestEth((hash) => w.provider.waitForTransaction(hash));
-          if (amount) toast(`${amount} Sepolia ETH received`, 'Free test ETH from the game, enough for several games');
-        } catch (err) {
-          homeMsg = 'Free test ETH is not available right now: ' + (err as Error).message;
-        }
-      }
+      const w3a = await import('./chain/web3auth');
+      await finishSignIn(await w3a.signIn());
     }),
   );
   on('create', () =>
@@ -600,6 +589,31 @@ async function guard(label: string, fn: () => Promise<unknown>) {
   }
   busy = '';
   render();
+}
+
+/** Connect a Web3Auth wallet, then top it up from the game's faucet if it is nearly empty. */
+async function finishSignIn(provider: import('ethers').Eip1193Provider) {
+  const [w3a, { connectWallet }] = await Promise.all([import('./chain/web3auth'), import('./engine/chain')]);
+  const w = await connectWallet(provider);
+  wallet = w;
+  if ((await w.provider.getBalance(w.address)) >= 1_000_000_000_000_000n) return;
+  busy = 'Sending you free Sepolia ETH…';
+  render();
+  try {
+    const amount = await w3a.claimTestEth((hash) => w.provider.waitForTransaction(hash));
+    if (amount) toast(`${amount} Sepolia ETH received`, 'Free test ETH from the game, enough for several games');
+  } catch (err) {
+    homeMsg = 'Free test ETH is not available right now: ' + (err as Error).message;
+  }
+}
+
+/** Back from a redirect sign-in (phones, blocked pop-ups), or a returning player: pick the session up again. */
+async function resumeSignIn() {
+  const w3a = await import('./chain/web3auth');
+  const provider = await w3a.resume().catch(() => null);
+  if (!provider || wallet) return;
+  atHome = false;
+  await guard('Signing in…', () => finishSignIn(provider));
 }
 
 function openTable(joining: boolean) {
@@ -836,3 +850,4 @@ if (window.ethereum) {
   window.ethereum.on?.('accountsChanged', () => location.reload());
   window.ethereum.on?.('chainChanged', () => location.reload());
 }
+if (WEB3AUTH_CLIENT_ID && CONTRACT) void resumeSignIn();

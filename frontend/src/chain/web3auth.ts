@@ -25,9 +25,26 @@ function load(): Promise<Web3Auth> {
   return sdk;
 }
 
+/**
+ * Set while a sign-in is under way or a session exists. On phones, or when pop-ups are blocked, Web3Auth signs in
+ * by redirecting the whole page to Google and back; `init()` finishes that sign-in on the next page load, so the
+ * page must start Web3Auth again when it returns. See `resume`.
+ */
+const PENDING = 'se.web3auth';
+
+/** After a redirect back from the sign-in page, or on a later visit: the session's provider, if there is one. */
+export async function resume(): Promise<Eip1193Provider | null> {
+  if (!localStorage.getItem(PENDING)) return null;
+  const w3a = await load();
+  const provider = w3a.connected ? w3a.connection?.ethereumProvider : undefined;
+  if (!provider) localStorage.removeItem(PENDING);
+  return (provider as unknown as Eip1193Provider) ?? null;
+}
+
 /** Open Web3Auth's sign-in window (or reuse the session) and return the player's wallet provider. */
 export async function signIn(): Promise<Eip1193Provider> {
   const w3a = await load();
+  localStorage.setItem(PENDING, '1');
   if (!w3a.connection?.ethereumProvider) await w3a.connect();
   const provider = w3a.connection?.ethereumProvider;
   if (!provider) throw new Error('Sign-in was cancelled.');
