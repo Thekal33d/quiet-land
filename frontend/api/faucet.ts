@@ -46,10 +46,28 @@ async function verify(idToken: string, clientId: string): Promise<JWTPayload> {
 function addressOf(claims: JWTPayload): string {
   const wallets = (claims.wallets ?? []) as TokenWallet[];
   const app = wallets.find((w) => w.type === 'web3auth_app_key' && w.public_key && (w.curve ?? 'secp256k1') === 'secp256k1');
-  if (app?.public_key) return computeAddress('0x' + app.public_key.replace(/^0x/, ''));
+  if (app?.public_key) {
+    let hex = app.public_key.replace(/^0x/, '');
+    if (hex.length === 128) hex = '04' + hex; // uncompressed x‖y without its 04 prefix
+    return computeAddress('0x' + hex);
+  }
   const ext = wallets.find((w) => w.type === 'ethereum' && w.address);
   if (ext?.address) return ext.address;
   throw new Error('The token names no Ethereum wallet');
+}
+
+/** GET /api/faucet: the faucet's own address and balance (both public on-chain), to check it is funded. */
+export async function GET(): Promise<Response> {
+  const key = process.env.FAUCET_PRIVATE_KEY;
+  if (!key) return json({ configured: false });
+  const provider = new JsonRpcProvider(RPC, 11155111, { staticNetwork: true });
+  const address = new Wallet(key.startsWith('0x') ? key : '0x' + key).address;
+  return json({
+    configured: Boolean(process.env.WEB3AUTH_CLIENT_ID),
+    address,
+    balance: formatEther(await provider.getBalance(address)),
+    amount: formatEther(AMOUNT),
+  });
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -69,6 +87,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     to = addressOf(await verify(idToken, clientId));
   } catch (err) {
+    console.error('faucet: token rejected:', (err as Error).message);
     return json({ error: 'Sign-in could not be verified: ' + (err as Error).message }, 401);
   }
 
@@ -84,6 +103,7 @@ export async function POST(request: Request): Promise<Response> {
     const tx = await faucet.sendTransaction({ to, value: AMOUNT, maxPriorityFeePerGas: tip, maxFeePerGas: base * 2n + tip });
     return json({ status: 'sent', address: to, hash: tx.hash, amount: formatEther(AMOUNT) });
   } catch (err) {
+    console.error('faucet: send failed:', (err as Error).message);
     const low = (await provider.getBalance(faucet.address)) < AMOUNT;
     return json({ error: low ? 'The faucet is empty. Please tell the game’s team.' : (err as Error).message }, 503);
   }

@@ -25,6 +25,12 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 let engine: Engine | null = null;
 let wallet: Wallet | null = null;
 let busy = ''; // non-empty while a move is being sealed / animated
+/** Signed in through Web3Auth, so the game's faucet can top the wallet up. */
+let viaEmail = false;
+/** The connected wallet holds too little Sepolia ETH to play, and why the faucet didn't help (if it was asked). */
+let lowFunds = false;
+let faucetMsg = '';
+const MIN_ETH = 1_000_000_000_000_000n; // 0.001 ETH, the faucet's own threshold
 
 let homeMsg = '';
 const ui: PickState & { steps: number; raidWho: number } = { mode: 'move', buy: -1, raidPlot: -1, steps: 0, raidWho: -1 };
@@ -354,7 +360,8 @@ function homePanel() {
   }
   return `<h2>Play on Sepolia</h2><p>Connected as <b>${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)}</b> on chain ${CHAIN_ID}.</p>
     ${homeMsg ? `<p class="err">${esc(homeMsg)}</p>` : ''}
-    <button class="go" id="create">Create a table</button>
+    ${lowFunds ? `<p class="err">${esc(faucetMsg || 'This wallet has no Sepolia ETH yet, which every move needs.')}</p>${viaEmail ? '<button class="go" id="faucet">Get free test ETH</button>' : ''}` : ''}
+    <button class="go${lowFunds && viaEmail ? ' ghost' : ''}" id="create">Create a table</button>
     <div class="joinrow"><input id="gid" inputmode="numeric" placeholder="Game number" value="${esc(id)}" aria-label="Game number"><button class="chip" id="join">Join</button><button class="chip" id="watch">Open</button></div>
     <button class="go ghost" id="back">Back</button>`;
 }
@@ -470,6 +477,7 @@ function bind() {
     guard('Connecting wallet…', async () => {
       const { connectWallet } = await import('./engine/chain');
       wallet = await connectWallet();
+      await topUp();
     }),
   );
   on('signin', () =>
@@ -478,8 +486,10 @@ function bind() {
       await finishSignIn(await w3a.signIn());
     }),
   );
+  on('faucet', () => guard('Sending you free Sepolia ETH…', topUp));
   on('create', () =>
     guard('Creating a table…', async () => {
+      await needFunds();
       const { ChainEngine, createGame } = await import('./engine/chain');
       const id = await createGame(wallet!);
       history.replaceState(null, '', `?game=${id}`);
@@ -593,18 +603,42 @@ async function guard(label: string, fn: () => Promise<unknown>) {
 
 /** Connect a Web3Auth wallet, then top it up from the game's faucet if it is nearly empty. */
 async function finishSignIn(provider: import('ethers').Eip1193Provider) {
-  const [w3a, { connectWallet }] = await Promise.all([import('./chain/web3auth'), import('./engine/chain')]);
-  const w = await connectWallet(provider);
-  wallet = w;
-  if ((await w.provider.getBalance(w.address)) >= 1_000_000_000_000_000n) return;
+  const { connectWallet } = await import('./engine/chain');
+  wallet = await connectWallet(provider);
+  viaEmail = true;
+  await topUp();
+}
+
+/** Ask the faucet for test ETH when the wallet is nearly empty; keep any refusal on screen with a retry button. */
+async function topUp() {
+  const w = wallet;
+  if (!w) return;
+  lowFunds = (await w.provider.getBalance(w.address)) < MIN_ETH;
+  if (!lowFunds || !viaEmail) return;
   busy = 'Sending you free Sepolia ETH…';
   render();
   try {
+    const w3a = await import('./chain/web3auth');
     const amount = await w3a.claimTestEth((hash) => w.provider.waitForTransaction(hash));
     if (amount) toast(`${amount} Sepolia ETH received`, 'Free test ETH from the game, enough for several games');
+    faucetMsg = '';
   } catch (err) {
-    homeMsg = 'Free test ETH is not available right now: ' + (err as Error).message;
+    faucetMsg = 'Free test ETH did not arrive: ' + (err as Error).message;
   }
+  lowFunds = (await w.provider.getBalance(w.address)) < MIN_ETH;
+  if (lowFunds && !faucetMsg) faucetMsg = 'Free test ETH did not arrive yet. Try again in a moment.';
+}
+
+/** Every move costs gas: say so plainly instead of the wallet's "insufficient funds". */
+async function needFunds() {
+  if (!wallet) return;
+  lowFunds = (await wallet.provider.getBalance(wallet.address)) < MIN_ETH;
+  if (lowFunds)
+    throw new Error(
+      viaEmail
+        ? 'This wallet has no Sepolia ETH yet. Press "Get free test ETH" first.'
+        : 'This wallet has no Sepolia ETH. Get some from a Sepolia faucet, or sign in with email to get it free.',
+    );
 }
 
 /** Back from a redirect sign-in (phones, blocked pop-ups), or a returning player: pick the session up again. */
@@ -624,7 +658,10 @@ function openTable(joining: boolean) {
   }
   void guard(joining ? 'Joining…' : 'Opening table…', async () => {
     const { ChainEngine, joinGame } = await import('./engine/chain');
-    if (joining) await joinGame(wallet!, id);
+    if (joining) {
+      await needFunds();
+      await joinGame(wallet!, id);
+    }
     history.replaceState(null, '', `?game=${id}`);
     attach(await ChainEngine.open(wallet!, id));
   });
