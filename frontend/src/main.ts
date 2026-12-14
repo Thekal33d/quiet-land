@@ -122,7 +122,7 @@ function showHome() {
   if (!engine) history.replaceState(null, '', location.pathname);
   render();
   window.scrollTo(0, 0);
-  $('practice')!.focus({ preventScroll: true });
+  $(engine ? 'practice' : 'toChain')!.focus({ preventScroll: true });
 }
 
 const view = (): View =>
@@ -326,11 +326,9 @@ function render() {
   $('table')!.hidden = atHome;
   $('table')!.classList.toggle('pre-game', !engine);
   harborAudio(!atHome && Boolean(engine));
-  $('practice')!.querySelector('span')!.textContent = engine
-    ? view().phase === 'end'
-      ? 'View results'
-      : 'Resume table'
-    : 'Play solo';
+  $('practice')!.hidden = !engine;
+  $('practice')!.querySelector('span')!.textContent = engine && view().phase === 'end' ? 'View results' : 'Resume table';
+  $('solo')!.hidden = Boolean(engine);
   $('toChain')!.hidden = Boolean(engine);
   $('leave-table')!.hidden = !engine;
   $('toasts')!.hidden = atHome;
@@ -1020,6 +1018,7 @@ document.addEventListener('keydown', (e) => {
   if (/^[1-3]$/.test(e.key) && engine && !submitting && myTurn(view()) && ui.mode === 'move') chooseDistance(Number(e.key));
 });
 on('practice', startPractice);
+on('solo', startPractice);
 on('toChain', () => {
   // Zama's SDK takes ~40 s to start on Sepolia: begin while the player is still in the lobby.
   if (CONTRACT) void import('./chain/fhe').then((m) => m.warmFhe());

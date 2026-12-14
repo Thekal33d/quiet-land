@@ -24,11 +24,14 @@
         <h1 id="cover-title"><img src="/art/secret-empires-mark.webp" alt="Secret Empires" fetchpriority="high" /></h1>
         <p class="title-premise">Buy deeds in secret. Unmask your rivals.</p>
         <nav class="start-menu" aria-label="Game modes and rules">
-          <button id="practice" class="launch-game">
-            <i data-icon="play"></i><span>Play solo</span>
+          <button id="practice" class="launch-game" hidden>
+            <i data-icon="play"></i><span>Resume table</span>
+          </button>
+          <button id="toChain" class="launch-game online">
+            <i data-icon="users"></i><span>Play online<small>Free · sign in with email or Google</small></span>
           </button>
           <div class="menu-pair">
-            <button id="toChain"><i data-icon="users"></i>Online table</button>
+            <button id="solo"><i data-icon="play"></i>Practice solo</button>
             <button id="leave-table" hidden><i data-icon="home"></i>Leave table</button>
             <button data-rules><i data-icon="book"></i>How to play</button>
           </div>

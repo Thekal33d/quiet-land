@@ -193,3 +193,12 @@
   .title-art { animation: none; }
   .start-menu button { transition: none; }
 }
+
+/* Online play is the headline: the big button, with a gentle glow; solo practice sits in the smaller pair. */
+.launch-game span { display: grid; justify-items: center; gap: 2px; }
+.launch-game span small { font: 600 clamp(11px, .95vw, 13px)/1.2 var(--sans, sans-serif); letter-spacing: .02em; color: #ffe2b0; text-shadow: none; opacity: .9; }
+.launch-game.online { animation: online-glow 2.8s ease-in-out infinite; }
+@keyframes online-glow {
+  50% { filter: drop-shadow(0 4px 0 #502b1e) drop-shadow(0 6px 5px #102d2b88) drop-shadow(0 0 14px #f6c46f88); }
+}
+@media (prefers-reduced-motion: reduce) { .launch-game.online { animation: none; } }
