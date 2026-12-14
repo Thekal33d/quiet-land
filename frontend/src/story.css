@@ -136,3 +136,8 @@
 .guide-demo .choices, .guide-demo .commit, .guide-demo .orders { grid-column: auto; grid-row: auto; }
 .guide-demo .choices.move { align-self: stretch; }
 .guide-demo .route-pass .plot-art { width: 46px; }
+
+/* ---------- required disclaimer ---------- */
+.disclaimer { margin: 10px auto 0; max-width: 52ch; text-align: center; font: 600 12px/1.4 var(--sans); color: #fbefd6; text-shadow: 0 1px 3px #000c, 0 0 10px #0a302c; letter-spacing: .01em; }
+#panel .disclaimer { margin-top: 14px; font-size: 11px; color: inherit; opacity: .75; text-shadow: none; }
+@media (max-width: 700px) { .disclaimer { font-size: 9.5px; } }

@@ -421,7 +421,13 @@ function renderLedger(v: View) {
   ($('locate-plot') as HTMLButtonElement).disabled = !world;
 }
 
+const DISCLAIMER = '<p class="disclaimer">This project is not audited, endorsed or operated by Zama. Use at your own risk.</p>';
+
 function homePanel() {
+  return homeBody() + DISCLAIMER;
+}
+
+function homeBody() {
   if (!chainReady())
     return `<div class="kicker">Online table</div><h2>Play on Sepolia</h2><p>${!CONTRACT ? 'Online tables open when a game contract is connected to this edition.' : 'Open this game in a browser with a wallet to join a Sepolia table.'} Practice is always available.</p><button class="go" id="back">Back to game room</button>`;
   const id = new URLSearchParams(location.search).get('game') ?? '';

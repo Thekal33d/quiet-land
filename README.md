@@ -1,20 +1,51 @@
 # Quiet Land: Secret Empires
 
+> **This project is not audited, endorsed or operated by Zama. Use at your own risk.**
+> It runs on the Sepolia testnet only. Test ETH has no value.
+
 **Own land nobody knows is yours. Raid the land you think belongs to someone else.**
 
-Secret Empires is a 4-player board game on Zama's FHEVM, live on Sepolia. Everyone secretly buys shops around a
-harbor. Rent flows to owners nobody can see. Anyone can raid a shop by accusing a player of owning it: the contract
-compares the encrypted owner with the accusation and reveals **only yes or no**. After six rounds the map flips, every
-deed is decrypted, and the contract checks Zama's decryption proof before it names the winner.
+Secret Empires is a 4-player confidential board game built on Zama's FHEVM and live on Sepolia. Everyone secretly
+buys shops around a harbor. Rent flows to owners nobody can see. Anyone can raid a shop by accusing a player of owning
+it: the contract compares the encrypted owner with the accusation and reveals **only yes or no**. After six rounds the
+map flips, every deed is decrypted, and the contract checks the decryption proof on-chain before it names the winner.
 
 Entry for the Zama Developer Program, Mainnet Season 5: Confidential Gaming.
 
 | | |
 |---|---|
-| **Play** | **[quietlands.vercel.app](https://quietlands.vercel.app)**: practice against bots in the browser, or an online table on Sepolia with MetaMask |
+| **Play** | **[quietlands.vercel.app](https://quietlands.vercel.app)** |
 | Contract (Sepolia) | [`0x1eddDf3Ca46b7BeD10aDE9a2ae314157b6f59Fe4`](https://sepolia.etherscan.io/address/0x1eddDf3Ca46b7BeD10aDE9a2ae314157b6f59Fe4), source verified on [Sourcify](https://sourcify.dev/#/lookup/0x1eddDf3Ca46b7BeD10aDE9a2ae314157b6f59Fe4) |
-| Bot operator | [`0xe5fAFc68e52616B964907659dBcbe20825d46083`](https://sepolia.etherscan.io/address/0xe5fAFc68e52616B964907659dBcbe20825d46083) |
-| Two full games on Sepolia | Every transaction, with gas and HCU: [`secret-empires/docs/sepolia-measurements.md`](secret-empires/docs/sepolia-measurements.md) |
+| Bot operator | [`0xe5fAFc68e52616B964907659dBcbe20825d46083`](https://sepolia.etherscan.io/address/0xe5fAFc68e52616B964907659dBcbe20825d46083) (runs 24/7, plays the bot seats) |
+| Tests | 30 Hardhat tests in the mock FHEVM, plus browser playtests of a full game |
+| Proof it works | Full games played on Sepolia, every transaction with gas and HCU: [`sepolia-measurements.md`](secret-empires/docs/sepolia-measurements.md) |
+
+## Try it in two minutes
+
+1. Open **[quietlands.vercel.app](https://quietlands.vercel.app)** and press **Play online**.
+2. **Sign in with email or Google.** A game wallet is created for you (MetaMask Embedded Wallets). No extension, no
+   seed phrase. Already have MetaMask on Sepolia? Use **I have MetaMask** instead.
+3. **Get free test ETH** with one click. The page's faucet verifies your sign-in token and sends 0.003 Sepolia ETH.
+4. **Play now against 3 bots.** Pick 1, 2 or 3 steps, optionally pick a shop to buy in secret, and seal the move.
+   The bots are played by a server that can move them but cannot read their cash or deeds.
+5. Raid a rival when you think you know what they own. After round 6, the map is revealed and proof-checked.
+
+Refreshing the page brings you back to your table. **Invite friends to a new table** gives a link to share.
+**Practice solo** runs the same rules in the browser with no wallet, and **The story** and **How to play** explain the
+game with animated miniatures of the real controls.
+
+## What makes it a confidential game
+
+- **Ownership is secret.** Each plot's owner is an `euint8`; nobody, including the operator, can read it until the end.
+- **Buying is secret.** Your buy choice is an encrypted input. Every turn touches the same storage slots, emits the
+  same events and runs the same FHE operations whether you bought, failed to buy or passed, so storage, events and
+  gas don't reveal it (checked by a test, below).
+- **Rent is secret.** It is paid from encrypted balances, and all three other seats are credited every turn, so
+  nobody learns who was paid.
+- **Raids reveal one bit.** `eq(owner, accused)` is the only value made public, through Zama's public decryption.
+- **The end is verifiable.** Scores and the ownership map are publicly decrypted, and `finalize` checks the KMS
+  signatures with `FHE.checkSignatures` before the winner is stored.
+- **Bots can't cheat.** A bot's buy uses `FHE.randEuint8`, and bot seats get no ACL grants.
 
 ## Why it needs FHE
 
@@ -161,9 +192,12 @@ reading again, and remembers how far each game has got, so a lagging load-balanc
 ### Frontend: `frontend/`
 
 Vite, TypeScript, three.js, ethers and `@zama-fhe/relayer-sdk`. A modeled harbor with walking characters, route
-previews, coins, raid spotlights and the end-of-game map flip. **Practice** runs the whole game in the browser
-against bots, with no wallet. **Play on Sepolia** creates or joins a table, encrypts the buy, decrypts your own
-receipts with one signature a day, animates every public event, and runs the ending. See
+previews, coins, raid spotlights and the end-of-game map flip. **Practice solo** runs the whole game in the browser
+against bots, with no wallet. **Play online** creates or joins a table, encrypts the buy, decrypts your own
+receipts with one signature a day, animates every public event, and runs the ending. New players sign in with
+email or Google through MetaMask Embedded Wallets (Web3Auth), and `frontend/api/faucet.ts`, a Vercel Function,
+verifies their Web3Auth identity token (ES256 against Web3Auth's published keys, with the client ID as audience)
+before sending free Sepolia ETH. A table is remembered across refreshes. See
 [`frontend/README.md`](frontend/README.md).
 
 ## HCU and gas on Sepolia
@@ -205,7 +239,7 @@ npm install
 npx hardhat test
 ```
 
-29 tests in Hardhat's mock FHEVM: buying, failed and empty buys, rent, salary, rent with too little cash, raid hits
+30 tests in Hardhat's mock FHEVM: buying, failed and empty buys, rent, salary, rent with too little cash, raid hits
 and misses with their caps, the same-shape checks, ACL (another wallet can't decrypt your numbers), skipping,
 bots, scoring, `finalize` rejecting a wrong proof, a wrong handle order and a second call, a full 24-turn game
 checked against a reference model, and the bot runner.
@@ -247,8 +281,9 @@ npm run dev
 ```
 
 The live build is at [quietlands.vercel.app](https://quietlands.vercel.app) (Vercel, root directory `frontend`).
-Practice works without a wallet. **Play on Sepolia** needs MetaMask (or another EIP-1193 wallet) on Sepolia, and
-the bot runner running if the table has bots (it runs on a server for the live site). Browser playtests: `npm run playtest` (practice, at desktop and phone
+Practice works without a wallet. **Play online** needs `VITE_WEB3AUTH_CLIENT_ID` for email sign-in (or MetaMask, or
+another EIP-1193 wallet, on Sepolia), and the bot runner if the table has bots (it runs on a server for the live
+site). The faucet's server-side variables are listed in `frontend/.env.example`. Browser playtests: `npm run playtest` (practice, at desktop and phone
 sizes) and `npm run playtest:chain` (a full online game against the real contract on a local Hardhat node).
 
 ## How it scales
@@ -274,4 +309,11 @@ secret-empires/                 Hardhat project (from Zama's fhevm-hardhat-templ
   scripts/                      Sepolia game script, measurements, Sourcify verification
   docs/sepolia-measurements.md  gas, HCU and every Sepolia transaction
 frontend/                       the web game (Vite, three.js, Zama relayer SDK)
+  api/faucet.ts                 free test ETH for signed-in players (Vercel Function)
 ```
+
+## Disclaimer
+
+This project is not audited, endorsed or operated by Zama. Use at your own risk.
+
+It is a testnet game built for a bounty. The contract has not been audited, and nothing in it holds real value.
